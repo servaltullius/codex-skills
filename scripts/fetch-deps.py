@@ -14,8 +14,8 @@ PACKAGES = {
         "ebf904fd6782e429e95a60a24fe0724b20c0acb2dedb304135a5281f6b5f2e72",
     "alandtse/devbench/releases/download/v1.41.0/devbench-v1.41.0.7z":
         "a8f762f61a4a7fb9874dd1ad587ceff09ec1f4b28525d47a6053736dbad89d2e",
-    "servaltullius/SPS-DevBench-Controls/releases/download/v1.0.0/SPSControls-1.0.0-verified.zip":
-        "e02d53918f85a86bc7ab8303cbb8343c8adb04edf6374503b8d9f5b7ae4dcd2c",
+    "servaltullius/SPS-DevBench-Controls/releases/download/v1.1.0/SPSControls-1.1.0-candidate.zip":
+        "57957f1c42ec0539fe6d3646cd09c0df270a6e08f1a5db4e05c4fae4ffa7312d",
 }
 
 

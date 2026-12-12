@@ -9,7 +9,7 @@
 | [Cua Driver](https://github.com/trycua/cua/tree/main/libs/cua-driver/rust) | 0.73.1 | Windows 드라이버는 별도 설치한다. 복구 폴더는 스킬과 정션을 복원한다. 기본 Computer Use를 우선한다. |
 | [GhidraMCP](https://github.com/LaurieWired/GhidraMCP/releases/tag/2.0) | 2.0.0 | uv 도구는 배포 ZIP의 wheel을 사용한다. Ghidra 12.1.4, Java, 확장, 사용자 분석 프로젝트는 별도 준비한다. |
 | [DevBench](https://github.com/alandtse/devbench/releases/tag/v1.41.0) | 공식 1.41.0 | 같은 릴리스의 모드와 Windows 브리지를 사용한다. |
-| [SPS Controls](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.0.0) | 검증 ZIP 1.0.0 | Skyrim SE 1.6.1170, SKSE 2.2.8, Address Library를 사용한 구성이다. |
+| [SPS Controls](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.1.0) | 1.1.0 프리릴리스 | `SPSControls-1.1.0-candidate.zip`을 DevBench와 별도 모드로 설치한다. [대상 런타임](https://github.com/servaltullius/SPS-DevBench-Controls/tree/v1.1.0)에 맞는 SKSE와 Address Library가 필요하다. 이전 버전과 동시에 활성화하지 않는다. |
 
 ## 복구 폴더가 없을 때
 

@@ -196,6 +196,8 @@ if ($Readiness -or $Action -eq 'Input') {
         $sps = Invoke-GameRequest 'tool/sps_input' '{"action":"capabilities"}'
         if ($sps.ok -ne $true -or $sps.pid -ne $game.Id -or $sps.contract -ne 1) { throw 'Unexpected SPS Controls response.' }
         $report.controlsVersion = $sps.version
+        $report.controlsRuntime = $sps.runtime
+        $report.controlsReadiness = $sps.readiness
         $report.controlsHost = $sps.devbenchBuild
         $report.controlsReady = ($sps.ready -eq $true -and $sps.busy -eq $false)
         $report.controlsHeld = @($sps.held)

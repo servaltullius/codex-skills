@@ -1,6 +1,8 @@
 # SPS Controls 사용과 업데이트 확인
 
-Skyrim SE 1.6.1170용 별도 SKSE 플러그인이다. [공용 잠금과 실행](session.md) 절차로 직접 시작한 인스턴스만 조작한다. `Probe -Readiness`가 확인한 게임 PID와 `sps_input` 응답의 `pid`가 같아야 한다. `controlsReady=true`이면 기본 `keyboardReady=false`여도 이 도구를 쓸 수 있다. 기본 `input`과 동시에 누르거나 한쪽에서 누른 키를 다른 쪽에서 해제하지 않는다.
+Skyrim SE·AE용 별도 SKSE 플러그인이다. [v1.1.0 프리릴리스](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.1.0)는 단일 DLL로 14개 런타임을 대상으로 한다. 게임 버전에 맞는 SKSE와 Address Library, API 001을 제공하는 DevBench가 필요하다. 설치한 버전은 `Probe -Readiness`의 `controlsVersion`에서 확인한다. v1.1.0부터 `controlsRuntime`은 게임 버전, `controlsReadiness`는 입력 준비 상태와 대기 사유다. v1.0.0에서는 두 값이 비어 있다.
+
+[공용 잠금과 실행](session.md) 절차로 직접 시작한 인스턴스만 조작한다. `Probe -Readiness`가 확인한 게임 PID와 `sps_input` 응답의 `pid`가 같아야 한다. `controlsReady=true`이면 기본 `keyboardReady=false`여도 이 도구를 쓸 수 있다. 기본 `input`과 동시에 누르거나 한쪽에서 누른 키를 다른 쪽에서 해제하지 않는다.
 
 ## 도구 선택
 
@@ -39,7 +41,9 @@ printf '%s\n' '{"action":"status"}' | "$ps" -NoProfile -File "$run" Input \
 
 ## 실게임 확인 예시
 
-2026-12-12에 기존 1.40.0 수정본과 공식 1.41.0 DLL에서 동일한 시험 세이브를 불러와 같은 `SPSControls.dll`로 확인했다. 기본 입력은 1.41.0에서 준비되지 않았지만 확장 입력은 양쪽에서 작동했다. 카메라 감도와 메뉴 구성은 프로필별로 다를 수 있다.
+2026-12-12에 Skyrim 1.6.1170, SKSE 2.2.8, 공식 DevBench 1.41.0에서 SPS Controls v1.1.0 프리릴리스의 입력을 확인했다. Windows MCP와 WSL에서 같은 게임의 `ready=true`를 읽었다. Tab으로 메뉴를 열고 마우스로 가방을 클릭해 인벤토리에 진입했다. 3인칭에서 시점 회전과 휠 줌을 확인했고, 휠을 아래로 세 칸, 위로 세 칸 보낸 뒤 줌 값은 0.2534 → 0.4784 → 0.2534로 돌아왔다. 종료 전 `held=[]`였다. 다른 런타임의 [오프라인 검사 결과](https://github.com/servaltullius/SPS-DevBench-Controls/blob/v1.1.0/docs/validation.md)는 실게임 확인과 구분한다.
+
+2026-12-12에 Skyrim 1.6.1170에서 DevBench 1.40.0 수정본과 공식 1.41.0 DLL에 동일한 시험 세이브와 SPS Controls v1.0.0을 사용했다. 기본 입력은 1.41.0에서 준비되지 않았지만 확장 입력은 양쪽에서 작동했다. 카메라 감도와 메뉴 구성은 프로필별로 다를 수 있다.
 
 - HUD 상태에서 `look`의 `dx=180`과 `dy=-95`를 따로 적용해 `camera get`으로 각 축의 변화를 확인한다. 반대 입력으로 복원되는지도 본다.
 - 3인칭에서 `wheel`의 `steps=-3`과 `steps=3`을 차례로 적용한 뒤 `thirdPersonState.currentZoomOffset`을 비교한다.
