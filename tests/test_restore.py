@@ -1,0 +1,170 @@
+"""End-to-end exercises in temporary homes. No game, MCP traffic, npm installs or account required."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import extras
+from profiles import WINDOWS, merge, template
+
+
+class TestFiles(unittest.TestCase):
+    def test_skills(self):
+        for skill in (ROOT / "skills").iterdir():
+            if not skill.is_dir():
+                continue
+            text = (skill / "SKILL.md").read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("---\nname: " + skill.name + "\ndescription:"))
+            for f in skill.rglob("*.md"):
+                for ref in re.findall(r"\]\(([^ )#]+)(?:#[^ )]+)?\)", f.read_text(encoding="utf-8")):
+                    if "://" not in ref:
+                        self.assertTrue((f.parent / ref).is_file(), (f, ref))
+
+    def test_merging(self):
+        before = '# original\nmodel = "other"\n[features] # note\nunknown = 11\n[projects."elsewhere"]\nx = 2\n'
+        notes = []
+        source = template("windows")
+        result = merge(before, source, notes.append)
+        parsed = tomllib.loads(result)
+        self.assertEqual(parsed["model"], "other")
+        self.assertEqual(parsed["features"]["unknown"], 11)
+        self.assertTrue(parsed["features"]["memories"])
+        self.assertIn("# note", result)
+        self.assertEqual(merge(result, source, notes.append), result)
+        self.assertIn("Local override: model", notes)
+
+    def test_existing_transport(self):
+        before = '[mcp_servers.sample]\nurl = "http://localhost/"\n'
+        reports = []
+        self.assertEqual(merge(before, {"mcp_servers": {"sample": {"command": "foo"}}},
+                               reports.append), before)
+        self.assertTrue(reports)
+
+    def test_component_inventory(self):
+        data = json.loads((ROOT / "templates/components.json").read_text(encoding="utf8"))
+        self.assertEqual(set(data[extras.SIDE]), set(extras.targets(Path.home())))
+        for side in data.values():
+            for item in side.values():
+                self.assertRegex(item["sha256"], "^[0-9a-f]{64}$")
+
+
+class Install(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="codex skills ")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.home = self.base / "한글 사용자"
+        self.args = ["--home", str(self.home)]
+        if not WINDOWS:
+            wh = self.base / "Windows Home"
+            (wh / ".codex").mkdir(parents=True)
+            (wh / ".codex/AGENTS.md").write_bytes(b"guidance")
+            self.args += ["--windows-home", str(wh)]
+
+    def run_cli(self, *args, expected=0):
+        result = subprocess.run([sys.executable, "-X", "utf8", "-B",
+                                 str(ROOT / "scripts/restore.py"), *args, *self.args],
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_install_twice(self):
+        self.run_cli("plan")
+        self.assertFalse(self.home.exists())
+        self.run_cli("check", expected=1)
+        self.run_cli("apply")
+        self.run_cli("check")
+        self.assertIn("0 files, 0 links", self.run_cli("apply"))
+        for name in ("evidence-debug", "skyrim-devbench"):
+            self.assertTrue((self.home / ".agents/skills" / name).samefile(ROOT / "skills" / name))
+        config = tomllib.loads((self.home / ".codex/config.toml").read_text(encoding="utf-8"))
+        if WINDOWS:
+            self.assertEqual(config["sandbox_mode"], "workspace-write")
+            self.assertEqual(config["approval_policy"], "on-request")
+            self.assertTrue((self.home / ".codex-cli-bin/codex-cli.cmd").is_file())
+        else:
+            self.assertTrue((self.home / ".codex/AGENTS.md").is_symlink())
+            self.assertTrue(os.access(self.home / ".local/bin/codex", os.X_OK))
+
+    def test_preserve_local(self):
+        home = self.home / ".codex"
+        home.mkdir(parents=True)
+        cfg = home / "config.toml"
+        initial = b'# custom\n[private]\nport=1234\n'
+        cfg.write_bytes(initial)
+        (home / "auth.json").write_bytes(b"example")
+        self.run_cli("apply")
+        self.assertEqual((home / "auth.json").read_bytes(), b"example")
+        self.assertIn("port=1234", cfg.read_text(encoding="utf-8"))
+        backup = list((self.home / ".codex-skills/backups").rglob("config.toml"))
+        self.assertEqual(len(backup), 1)
+        self.assertEqual(backup[0].read_bytes(), initial)
+
+    def test_block_real_directory(self):
+        occupied = self.home / ".agents/skills/evidence-debug"
+        occupied.mkdir(parents=True)
+        sentinel = occupied / "keep"
+        sentinel.write_bytes(b"keep")
+        self.run_cli("apply", "--repair-links", expected=1)
+        self.assertEqual(sentinel.read_bytes(), b"keep")
+        self.assertFalse((self.home / ".codex/config.toml").exists())
+
+    def test_repair_dangling_link(self):
+        from restore import create_link
+        src = self.base / "old"
+        src.mkdir()
+        link = self.home / ".agents/skills/evidence-debug"
+        link.parent.mkdir(parents=True)
+        create_link(link, src)
+        src.rmdir()
+        self.run_cli("apply", expected=1)
+        self.run_cli("apply", "--repair-links")
+        self.assertTrue(link.samefile(ROOT / "skills/evidence-debug"))
+        self.run_cli("check")
+
+    def test_missing_bundle(self):
+        self.run_cli("apply", "--bundle", str(self.base / "missing"), expected=1)
+        self.assertFalse(self.home.exists())
+
+    def test_untrusted_snapshot(self):
+        root = self.base / "backup"
+        side = root / extras.SIDE
+        key = next(iter(extras.targets(self.home)))
+        folder = side / key
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_bytes(b"modified")
+        digest = extras.fingerprint(folder)
+        (side / "sha256.json").write_text(json.dumps({key: digest}), encoding="utf-8")
+        self.run_cli("apply", "--bundle", str(root), expected=1)
+        self.assertFalse(self.home.exists())
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_lease_template(self):
+        tool = self.base / "TOOLS/mo2-lock.ps1"
+        tool.parent.mkdir()
+        tool.write_bytes((ROOT / "templates/mo2-lock.ps1").read_bytes())
+        ps = ["powershell.exe", "-NoProfile", "-File"]
+
+        def lease(*args):
+            out = subprocess.check_output([*ps, str(tool), *args, "-ProcessNames", "NoSuchFixtureProcess"])
+            return json.loads(out)
+
+        result = lease("acquire", "-Owner", "test", "-Purpose", "test", "-Profile", "fixture")
+        self.assertTrue(result["acquired"])
+        self.assertTrue((self.base / ".mo2-lock.json").exists())
+        check = subprocess.check_output([*ps, str(ROOT / "skills/skyrim-devbench/scripts/session.ps1"),
+                                         "Status", "-Root", str(self.base)])
+        self.assertTrue(json.loads(check)["locked"])
+        self.assertTrue(lease("release", "-Id", result["lock"]["id"])["released"])
+        self.assertFalse((self.base / ".mo2-lock.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

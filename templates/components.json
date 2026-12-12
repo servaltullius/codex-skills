@@ -1,0 +1,98 @@
+{
+  "windows": {
+    "housecarl": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/plugin/codex/housecarl",
+      "sha256": "9acd3a3af16730546bcf248898b084ad91a5d2b0118dd8d4b9fb556389c418ae"
+    },
+    "kid-authoring": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/kid-authoring",
+      "sha256": "818a194526c0d772b0bcab4430aa6cecf08ded6340992815ac2ed440e0c3d17f"
+    },
+    "mutagen-reference": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/mutagen-reference",
+      "sha256": "3f3209bcf6abbb5429f116e5e0a54782f4780baaf757dbc4b776f5ced8dd0e49"
+    },
+    "open-animation-replacer": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/open-animation-replacer",
+      "sha256": "7c14c3213ee75a51c4b8af823a2d4c1047afc2b9a34b1f56f706796611652a2c"
+    },
+    "papyrus-reference": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/papyrus-reference",
+      "sha256": "33e5d3560aed1d9527b4de9c3a5717dee2d7ecdfb93d79b52617bcdbd89c9766"
+    },
+    "skse-plugin-authoring": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/skse-plugin-authoring",
+      "sha256": "6f7b81c3dbdd15062b3147763dfdb285bbc2406bb8bdfa88e1806c6b090d7d43"
+    },
+    "skypatcher-authoring": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/skypatcher-authoring",
+      "sha256": "747244541fab326d34713f1ab0472bd44b8093d92dfb0f8732995b5dd73791ef"
+    },
+    "spid-authoring": {
+      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/spid-authoring",
+      "sha256": "1bd89a0eee58acccb7967788e6908e59a7ee4228ac3ddd55636fc45bcfd32501"
+    },
+    "cua-driver": {
+      "source": "trycua/cua (cua-driver 0.73.1)",
+      "sha256": "f9e26b9b5c51c37183a69e7a95b5b9a50cac5198d47b42925d51c66dd2eceb08"
+    },
+    "karpathy-guidelines": {
+      "source": "local, disabled",
+      "sha256": "65fb6c185e89f32205bedc895698d24c7dad2974f1859360b3736cce6afcee0f"
+    },
+    "stdio_bridge.py": {
+      "source": "local snapshot",
+      "sha256": "2cb93fd150de66260125d86d812dc81c27642492e8ccea9fd4e7abf9beaf3a1e"
+    },
+    "start-ghidra-se.cmd": {
+      "source": "local snapshot",
+      "sha256": "a30be7e945f3e6c6858603be94fb958b4b64fa513945518cb4d3cfeece491f19"
+    },
+    "start-ghidra-ae17.cmd": {
+      "source": "local snapshot",
+      "sha256": "cdb2d01a9caa602a199e7633440b696a468c8cc0423ed4181a6cdce4c7c9324f"
+    }
+  },
+  "wsl": {
+    "architecture-designer": {
+      "source": "jeffallan/claude-skills/skills/architecture-designer",
+      "sha256": "16fa4001b75fbe3bda6af6aae89117e44ca9093566ff4fe3c84eda90b15f60b4"
+    },
+    "browser": {
+      "source": "local snapshot",
+      "sha256": "ca6afb980b31721a92174f5936a3b14e7c2bcc10b9e826d2ef9604536ff114ec"
+    },
+    "changelog-automation": {
+      "source": "wshobson/agents/plugins/documentation-generation/skills/changelog-automation",
+      "sha256": "c5aff5c6bcf2c9b62cfed26fb8871eb442a708282cdf800c526a8f07fdf33a38"
+    },
+    "code-review-workflows": {
+      "source": "local snapshot",
+      "sha256": "1f3bc99efb4ef6aedaf84a8ee4d9f701894b6a992952a716cd2028dcf09f2ff2"
+    },
+    "codeagent": {
+      "source": "local snapshot",
+      "sha256": "a28b04440b7753ce7b1fa878a0b723cec2185192447f261557a013650c3334f4"
+    },
+    "electron": {
+      "source": "teachingai/full-stack-skills/skills/electron",
+      "sha256": "85acec8a347bda29fc203b5f9f31b6619ea3f668c29266e723f991c1151e12e5"
+    },
+    "harness": {
+      "source": "local snapshot",
+      "sha256": "4041ca4adee10ad0d3eb408127c61413193829ab3a3603657cc2231c3528bc36"
+    },
+    "refactor": {
+      "source": "github/awesome-copilot/skills/refactor",
+      "sha256": "c76a1df75086979a74475233d25a1fca9bfcc9ae54786476f8bb75360401745a"
+    },
+    "tailwind-design-system": {
+      "source": "wshobson/agents/plugins/frontend-mobile-development/skills/tailwind-design-system",
+      "sha256": "c69af5b7d7c2e296c925d2cbd0bb9401995c93e310eaa6044c5abb10b4b728d5"
+    },
+    "codeagent-wrapper": {
+      "source": "local snapshot",
+      "sha256": "1c8af7512919e7973f755890ac8a28ff090137e9f7e8372466c5480c3e5533a4"
+    }
+  }
+}

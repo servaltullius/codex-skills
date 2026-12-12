@@ -1,0 +1,28 @@
+model = "gpt-6.3-astra"
+model_reasoning_effort = "xhigh"
+service_tier = "default"
+
+[windows]
+sandbox = "elevated"
+
+[features]
+memories = true
+fast_mode = true
+multi_agent_v2 = true
+
+[memories]
+generate_memories = true
+use_memories = true
+
+[desktop]
+followUpQueueMode = "steer"
+enabled-reasoning-efforts = ["low", "medium", "high", "xhigh", "ultra", "max"]
+conversationDetailMode = "STEPS_COMMANDS"
+runCodexInWindowsSubsystemForLinux = false
+integratedTerminalShell = "powershell"
+notifications-turn-mode = "always"
+composer-predictions-enabled = true
+migratedFollowUpQueueToSteer = false
+
+[mcp_servers.openaiDeveloperDocs]
+url = "https://developers.openai.com/mcp"

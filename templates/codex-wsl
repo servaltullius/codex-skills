@@ -1,0 +1,20 @@
+#!/bin/bash
+# Use native Linux Node even in a non-interactive shell.
+set -eu
+nvm_dir="${NVM_DIR:-$HOME/.nvm}"
+if [[ -s "$nvm_dir/nvm.sh" ]]; then
+    set +u
+    . "$nvm_dir/nvm.sh" --no-use
+    nvm use --silent default >/dev/null
+    set -u
+fi
+node="$(command -v node || true)"
+if [[ ! -x "$node" || "$node" == *.exe || "$node" == /mnt/* ]]; then
+    echo "Install Linux Node.js and @openai/codex in WSL." >&2
+    exit 127
+fi
+npm="${node%/*}/npm"
+[[ -x "$npm" ]] || { echo "Missing Linux npm" >&2; exit 127; }
+js="$("$npm" root -g)/@openai/codex/bin/codex.js"
+[[ -f "$js" ]] || { echo "Install @openai/codex with Linux npm" >&2; exit 127; }
+exec "$node" "$js" "$@"

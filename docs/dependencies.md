@@ -1,0 +1,31 @@
+# 복원 기준과 외부 구성 요소
+
+2026-12-12에 사용한 Windows + Ubuntu 24.04 WSL 구성이다. 추가 버전과 경로는 [구성 요소 목록](../templates/components.json)에 기록했다. 해시는 선택한 파일의 상대 경로와 바이트를 기준으로 계산한다.
+
+| 구성 | 기준 | 복원 방법 |
+| --- | --- | --- |
+| Codex | Windows 앱 26.1209.2770, 양쪽 CLI 0.177.1 | 각 OS에서 별도 설치하고 로그인한다. Windows Node.js 22.19.0, WSL nvm 기본 22.22.0에서 확인했다. |
+| [houseCARL](https://github.com/Avick3110/houseCARL/releases/tag/v2.1.2) | 2.1.2 | 배포 ZIP의 서버와 8개 스킬은 `prepare-windows.ps1 -InstallTools`로 설치할 수 있다. MO2 연동은 해당 인스턴스에서 확인한다. |
+| [Cua Driver](https://github.com/trycua/cua/tree/main/libs/cua-driver/rust) | 0.73.1 | Windows 드라이버는 별도 설치한다. 복구 폴더는 스킬과 정션을 복원한다. 기본 Computer Use를 우선한다. |
+| [GhidraMCP](https://github.com/LaurieWired/GhidraMCP/releases/tag/2.0) | 2.0.0 | uv 도구는 배포 ZIP의 wheel을 사용한다. Ghidra 12.1.4, Java, 확장, 사용자 분석 프로젝트는 별도 준비한다. |
+| [DevBench](https://github.com/alandtse/devbench/releases/tag/v1.41.0) | 공식 1.41.0 | 같은 릴리스의 모드와 Windows 브리지를 사용한다. |
+| [SPS Controls](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.0.0) | 검증 ZIP 1.0.0 | Skyrim SE 1.6.1170, SKSE 2.2.8, Address Library를 사용한 구성이다. |
+
+## 복구 폴더가 없을 때
+
+기본 프로필과 직접 관리하는 스킬은 공개 저장소만으로 복원할 수 있다. `fetch-deps.py`로 houseCARL, GhidraMCP, DevBench와 SPS Controls의 원본 배포 파일을 받을 수 있다. Windows에서 필요한 프로그램을 먼저 설치하고 각 설치기에서 `--full`을 사용하면 로컬에 존재하는 MCP와 외부 스킬을 연결하고 누락된 구성 요소를 보고한다.
+
+출처가 확인된 WSL 스킬은 `components.json`의 원본 경로에서 해당 스킬 디렉터리를 `~/.agents/skills/<이름>`으로 가져올 수 있다. 업스트림 최신 버전은 과거 사본과 다를 수 있다. `browser`, `code-review-workflows`, `codeagent`, `harness`, `codeagent-wrapper`는 로컬 사본이 정확한 복원 기준이다. Windows의 비활성 `karpathy-guidelines`와 로컬 Ghidra 실행기 2개 및 WSL 중계 스크립트도 복구 폴더에서 가져온다. 이 저장소는 외부 스킬이나 실행 파일을 재배포하지 않는다.
+
+## MCP와 앱
+
+| 이름 | Windows 앱과 일반 CLI | WSL |
+| --- | --- | --- |
+| `openaiDeveloperDocs` | HTTPS, 격리 CLI에도 등록 | 기본 등록 없음 |
+| `housecarl` | 사용자 로컬 서버 | 같은 Windows 서버, `--contentRoot`와 작업 폴더 지정 |
+| `ghidra` | Windows 실행 파일 | 같은 실행 파일을 WSL 경로로 호출 |
+| `ghidra-se`, `ghidra-ae17` | Windows 루프백 8091, 8092 | Windows Python과 로컬 중계 스크립트를 사용 |
+| `devbench-se` | MO2의 브리지를 `--game se`로 호출 | 같은 파일의 WSL 마운트 경로 |
+| `node_repl` | 앱이 만든 런타임과 파이프 | 복원 대상에서 제외 |
+
+격리 CLI는 문서 MCP만 등록한다. [앱 플러그인 선택](../templates/plugins.toml)은 앱 설치와 계정에서 제공하는 기능에 따라 달라진다. 앱 실행 후 Computer Use와 문서 도구를 확인한다. 프로젝트별 신뢰 설정, 인증, 앱별 접근 허용은 새 기기에서 직접 결정한다.

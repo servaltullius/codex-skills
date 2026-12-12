@@ -1,0 +1,88 @@
+# Windows와 WSL 복원
+
+기존 PC에서 만든 **복구 폴더**와 이 저장소의 같은 시점 커밋을 준비한다. 복구 폴더의 루트에 `windows`, `wsl`, `packages`가 있어야 한다. ZIP으로 보관했다면 먼저 압축을 푼다. 복구 폴더에는 로컬 실행 파일이 있을 수 있다. 신뢰할 수 있는 본인 사본만 사용하고 Git 저장소 밖에 둔다.
+
+## 1. Windows에서 준비
+
+Windows용 Codex 앱, Git, Python 3.13, Node.js 22와 npm, uv, 7-Zip을 설치한다. 기본 설치는 Python 3.11 이상으로도 된다. 일반 CLI는 `npm.cmd install -g @openai/codex@0.177.1`로 준비한다. 복제한 폴더에서 실행한다. 아래 변수를 현재 PC에 맞춘다.
+
+```powershell
+$bundle = Join-Path $HOME 'CodexRecovery\restore'
+$mo2 = Read-Host 'Windows MO2 root'
+python scripts\fetch-deps.py $bundle --check
+.\scripts\prepare-windows.ps1 -Bundle $bundle -InstallTools
+```
+
+`--check`는 오프라인 해시 검사다. 패키지가 누락되었으면 `python scripts\fetch-deps.py $bundle`로 받는다. 기존 파일이 다르면 해당 경로를 보고하고 멈춘다. `prepare-windows.ps1`은 브리지와 잠금 템플릿을 `staged\TOOLS`에 준비한다. `-InstallTools`를 붙이면 비어 있는 사용자 경로에 houseCARL 서버·스킬 8개를 설치하고 uv로 GhidraMCP를 설치한다. uv 의존성 설치에는 인터넷이 필요할 수 있다. 이 과정에서 MO2와 게임을 시작하거나 수정하지 않는다.
+
+**MO2를 복원한 환경**에서 먼저 실제 인스턴스, 기존 공용 잠금, 다른 사용자의 실행 여부를 확인한다. 기존 잠금 스크립트는 보존한다. 새 인스턴스에만 `staged\TOOLS\mo2-lock.ps1`을 MO2 루트의 `TOOLS`에 배치한다. 공유 환경에서는 게임·MO2 시험 전에 [공용 잠금 절차](../skills/skyrim-devbench/references/session.md)를 따른다. 해당 버전의 DevBench 브리지를 `TOOLS\devbench-bridge\devbench-bridge.exe`에 두고 MO2 프로필에서 공식 DevBench와 SPS Controls를 각각 설치한다. `Stock Game\SkyrimSE.exe`를 쓰는 구조가 기준이다.
+
+[외부 구성 요소](dependencies.md)에서 Cua Driver, Ghidra와 필요한 런타임을 확인한다. Codex 앱이 이미 실행 중이면 편집 중인 작업을 마친 뒤 설정을 복원한다. 실행 중 다른 프로세스가 같은 파일을 바꾸면 재검사한다.
+
+## 2. Windows 프로필과 스킬 복원
+
+```powershell
+$options = @('--bundle', $bundle, '--mo2-root', $mo2)
+.\scripts\install-windows.ps1 plan @options
+.\scripts\install-windows.ps1 apply @options
+.\scripts\install-windows.ps1 check --bundle $bundle
+& "$HOME\.codex-cli-bin\codex-cli.cmd" --version
+```
+
+- `--bundle`은 `--full`을 포함한다. 기본 Windows 설정에 외부 스킬, 플러그인 선택, 로컬 MCP를 추가한다. 계정과 설치 경로별로 앱이 생성하는 `node_repl`, 알림 실행 파일, 임시 파이프와 신뢰 해시는 새 앱에서 다시 만든다. 앱과 CLI의 로그인 상태는 직접 확인한다.
+- `--test-profile`은 확인한 시험 프로필 이름을 저장한다. 자동으로 선택하거나 실행하지 않는다. `%USERPROFILE%\.codex-skills\paths.json`의 선택 항목은 [예시](../templates/paths.example.json)를 참고한다. 기존 백업의 `before\paths.json`이 있으면 경로를 대조하고 필요한 항목만 옮긴다. 기존 루트를 변경할 때는 양쪽 MCP 경로도 함께 검토한다.
+- Windows의 이전 권한 설정까지 의도적으로 재현할 때에만 **최초 설치 전에** `$options += '--match-access'`를 실행한다. Windows 앱과 일반 CLI에서 `danger-full-access`, `approval_policy = "never"`가 적용되므로 파일 접근 제한과 승인 확인이 사라진다. 격리 CLI에는 적용되지 않는다. 이미 설정한 값이 있으면 보존한다.
+- 격리 CLI는 `%USERPROFILE%\.codex-cli-bin\codex-cli.cmd`를 사용한다. 이 디렉터리를 사용자 PATH 뒤에 추가하면 `codex-cli`로 호출할 수 있다. 일반 `codex`는 npm 설치본으로 유지한다. 격리 CLI의 `CODEX_HOME`은 그 프로세스에만 설정된다.
+
+## 3. WSL 복원
+
+WSL에서 Windows와 같은 저장소를 연다. Windows PowerShell 호출과 `wslpath`가 동작해야 한다. WSL의 Node.js 및 npm을 사용한다. nvm을 사용하면 기본 Node 버전을 지정한다. WSL용 실행기는 비대화형 셸에서도 nvm 기본 버전을 찾는다.
+
+```bash
+npm install -g @openai/codex@0.177.1
+winhome="$(powershell.exe -NoProfile -Command '$env:USERPROFILE' | tr -d '\r')"
+bundle="$(wslpath -u "$winhome")/CodexRecovery/restore"
+bash scripts/install-wsl.sh plan --bundle "$bundle"
+bash scripts/install-wsl.sh apply --bundle "$bundle"
+bash scripts/install-wsl.sh check --bundle "$bundle"
+export PATH="$HOME/.local/bin:$PATH"
+type -a codex
+codex --version
+```
+
+자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 자체 제작 스킬 2개는 같은 복제본에 직접 연결한다. WSL 전용 9개는 Linux 홈에 복원한다.
+
+## 4. 확인과 복구
+
+```powershell
+.\scripts\validate.ps1 -WithWsl -Live
+codex mcp list
+& "$HOME\.codex-cli-bin\codex-cli.cmd" mcp list
+wsl.exe --exec bash -lc 'codex mcp list'
+powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Paths
+powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Status
+```
+
+`codex debug prompt-input`에서 스킬 이름과 지침이 실제로 보이는지 확인한다. 출력에는 개인 경로와 지침이 들어갈 수 있어 외부에 붙여넣지 않는다. MCP 등록 검사는 실제 서버 연결, 게임 실행, 입력 검증과 별개다.
+
+| 표시 | 의미와 대응 |
+| --- | --- |
+| `KEEP` | 기존 안내 파일과 실행기를 유지했다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. |
+| `REVIEW` | 사용자 설정 차이나 외부 의존성 누락이 있다. `apply`는 충돌 없는 항목을 적용하고 미해결 항목이 남으면 종료 코드 1을 반환한다. |
+| `BLOCKED` | 실제 디렉터리·다른 대상 링크·깨진 링크가 있어 쓰기 전에 중단했다. 관리하는 깨진 링크만 `plan --repair-links`로 보고 `apply --repair-links`로 다시 만든다. |
+| `BACKUP` / `PREVIOUS LINK` | 기존 파일과 교체 전 링크는 각 홈의 `.codex-skills/backups/<시각>`에 남는다. 복구할 때는 변경 이후의 작업을 먼저 비교한다. |
+
+설치기는 설정에 없는 키를 추가하고 원래 TOML을 다시 파싱해 결과를 비교한다. 기존 MCP 등록은 하나의 단위로 유지한다. 파일 충돌을 발견하면 기존 값을 강제로 바꾸지 않는다. 쓰기 도중 중단되면 이미 생성된 파일과 백업을 확인하고 `plan`부터 다시 실행한다.
+
+## 다음 PC를 위한 백업 갱신
+
+```powershell
+$next = Join-Path $HOME ("CodexRecovery\" + (Get-Date -Format yyyyMMdd-HHmmss))
+.\scripts\install-windows.ps1 snapshot --bundle $next
+$linuxNext = wsl.exe --exec wslpath -u $next
+wsl.exe --exec bash scripts/install-wsl.sh snapshot --bundle $linuxNext
+python scripts\fetch-deps.py $next
+git rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $next 'commit.txt')
+```
+
+`snapshot`은 기준 환경의 명시된 구성 요소가 모두 있어야 한다. 이미 존재하는 백업 폴더는 덮어쓰지 않는다. 파일은 플랫폼별 `sha256.json`과 [저장소의 구성 요소 해시](../templates/components.json)를 모두 대조한다. 업데이트가 있었다면 변경된 출처와 파일을 확인한 뒤 저장소의 해시도 함께 갱신한다. `paths.json`과 별도 프로젝트 지침은 필요할 때 개인 보관소에 따로 저장한다. 새 백업은 별도 저장 장치에도 보관한다.
