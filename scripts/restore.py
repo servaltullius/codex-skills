@@ -14,7 +14,7 @@ import extras
 from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
 
 ROOT = TEMPLATES.parent
-OWN = ("evidence-debug", "skyrim-devbench")
+OWN = ("design-direction", "evidence-debug", "skyrim-devbench")
 
 
 def isolated_launcher():

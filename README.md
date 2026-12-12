@@ -35,8 +35,9 @@ bash scripts/install-wsl.sh apply
 bash scripts/install-wsl.sh check
 ```
 
-위 명령은 기본 스킬 두 개, 전역 지침, 프로필, 실행기를 설치한다. **기존 PC와 같은 환경을 한 번에 복원하려면 먼저 [전체 복원](docs/recovery.md)을 읽는다.** 계정에 기본 모델이 없으면 양쪽 명령에 `--model`과 사용 가능한 모델명을 붙인다. 기존 설정값과 실제 폴더는 보존한다. 다른 값을 발견하면 `REVIEW`로 표시한다.
+위 명령은 아래 공용 스킬과 전역 지침, 프로필, 실행기를 설치한다. **기존 PC와 같은 환경을 한 번에 복원하려면 먼저 [전체 복원](docs/recovery.md)을 읽는다.** 계정에 기본 모델이 없으면 양쪽 명령에 `--model`과 사용 가능한 모델명을 붙인다. 기존 설정값과 실제 폴더는 보존한다. 다른 값을 발견하면 `REVIEW`로 표시한다.
 
+- [design-direction](skills/design-direction/SKILL.md)은 웹·데스크톱·게임 UI와 문서·슬라이드에서 용도에 맞는 배색과 구성을 정하고 한글 가독성을 점검한다. 예를 들어 `$design-direction 파일 비교 도구의 첫 화면을 디자인해 줘`로 호출한다. [배색 도구](skills/design-direction/scripts/palettes.py)는 Python 표준 라이브러리만 사용하며 이력을 저장하지 않는다.
 - [evidence-debug](skills/evidence-debug/SKILL.md)는 로그·덤프·반복 실험을 통해 간헐적 충돌과 멈춤의 원인을 좁힌다.
 - [skyrim-devbench](skills/skyrim-devbench/SKILL.md)는 MO2 공용 잠금, 실행 소유권과 DevBench 상태를 확인한 뒤 게임 동작을 시험한다. 키보드, 마우스, 휠과 카메라 입력은 [SPS DevBench Controls](https://github.com/servaltullius/SPS-DevBench-Controls)에서 별도 관리한다.
 
@@ -47,7 +48,7 @@ bash scripts/install-wsl.sh check
 .\scripts\validate.ps1 -WithWsl -Live
 ```
 
-첫 명령은 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. `-Live`는 전체 구성의 실제 설치 상태도 읽는다. 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하지 않는다.
+첫 명령은 배색 후보와 명암비를 검사하고, 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. `-Live`는 전체 구성의 실제 설치 상태도 읽는다. 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하지 않는다.
 
 ## 공개 범위
 

@@ -50,7 +50,7 @@ type -a codex
 codex --version
 ```
 
-자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 자체 제작 스킬 2개는 같은 복제본에 직접 연결한다. WSL 전용 9개는 Linux 홈에 복원한다.
+자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 전용 9개는 Linux 홈에 복원한다.
 
 ## 4. 확인과 복구
 

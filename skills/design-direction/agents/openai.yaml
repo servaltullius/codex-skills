@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Direction"
+  short_description: "프로젝트에 맞는 배색과 구성으로 UI와 문서의 시각적 완성도를 높입니다"
+  default_prompt: "$design-direction 이 프로젝트의 용도와 기존 스타일에 맞게 배색, 서체, 화면 구성을 다듬어 줘."

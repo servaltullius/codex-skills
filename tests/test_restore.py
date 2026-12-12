@@ -82,8 +82,9 @@ class Install(unittest.TestCase):
         self.run_cli("apply")
         self.run_cli("check")
         self.assertIn("0 files, 0 links", self.run_cli("apply"))
-        for name in ("evidence-debug", "skyrim-devbench"):
-            self.assertTrue((self.home / ".agents/skills" / name).samefile(ROOT / "skills" / name))
+        for source in (ROOT / "skills").glob("*/SKILL.md"):
+            installed = self.home / ".agents/skills" / source.parent.name
+            self.assertTrue(installed.samefile(source.parent))
         config = tomllib.loads((self.home / ".codex/config.toml").read_text(encoding="utf-8"))
         if WINDOWS:
             self.assertEqual(config["sandbox_mode"], "workspace-write")

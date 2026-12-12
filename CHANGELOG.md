@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- 화면과 문서의 배색·구성·한글 가독성을 다루는 `design-direction`과 배색 후보 도구를 Windows·WSL 기본 설치에 추가했다.
 - Windows와 WSL에서 같은 `evidence-debug`, `skyrim-devbench` 스킬을 사용하도록 설치기를 추가했다.
 - Windows 일반·격리 CLI와 WSL 네이티브 CLI 설정을 분리했다.
 - MO2 경로와 시험 프로필을 로컬 설정으로 옮겼다. 기존 인스턴스의 잠금 도구는 유지한다.

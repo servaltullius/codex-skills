@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $repo
 try {
-    & python.exe -B -X utf8 tests/test_restore.py
-    if ($LASTEXITCODE) { throw 'Windows restore tests failed.' }
+    & python.exe -B -X utf8 -m unittest discover -s tests -v
+    if ($LASTEXITCODE) { throw 'Windows tests failed.' }
     $validator = Join-Path $HOME '.codex\skills\.system\skill-creator\scripts\quick_validate.py'
     if (Test-Path -LiteralPath $validator) {
         & python.exe -c "import importlib.util; exit(0 if importlib.util.find_spec('yaml') else 1)"
@@ -25,8 +25,8 @@ try {
         if ($LASTEXITCODE) { throw 'Windows configuration needs review.' }
     }
     if ($WithWsl) {
-        & wsl.exe --exec python3 -B -X utf8 tests/test_restore.py
-        if ($LASTEXITCODE) { throw 'WSL restore tests failed.' }
+        & wsl.exe --exec python3 -B -X utf8 -m unittest discover -s tests -v
+        if ($LASTEXITCODE) { throw 'WSL tests failed.' }
         if ($Live) {
             & wsl.exe --exec bash scripts/install-wsl.sh check --full
             if ($LASTEXITCODE) { throw 'WSL configuration needs review.' }
