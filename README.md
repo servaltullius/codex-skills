@@ -39,6 +39,7 @@ bash scripts/install-wsl.sh check
 
 - [design-direction](skills/design-direction/SKILL.md)은 웹·데스크톱·게임 UI와 문서·슬라이드에서 용도에 맞는 배색과 구성을 정하고 한글 가독성을 점검한다. 예를 들어 `$design-direction 파일 비교 도구의 첫 화면을 디자인해 줘`로 호출한다. [배색 도구](skills/design-direction/scripts/palettes.py)는 Python 표준 라이브러리만 사용하며 이력을 저장하지 않는다.
 - [evidence-debug](skills/evidence-debug/SKILL.md)는 로그·덤프·반복 실험을 통해 간헐적 충돌과 멈춤의 원인을 좁힌다.
+- [nexus-api](skills/nexus-api/SKILL.md)는 Windows 자격 증명 관리자에 저장한 키로 두 환경에서 Nexus Mods 인증과 API 조회를 수행한다. Windows용 PowerShell 7이 필요하다. 새 PC에서는 [키 등록 절차](docs/recovery.md#nexus-mods-api)를 확인한다.
 - [skyrim-devbench](skills/skyrim-devbench/SKILL.md)는 MO2 공용 잠금, 실행 소유권과 DevBench 상태를 확인한 뒤 게임 동작을 시험한다. 키보드, 마우스, 휠과 카메라 입력은 [SPS DevBench Controls](https://github.com/servaltullius/SPS-DevBench-Controls)에서 별도 관리한다.
 
 ## 설치를 검사할 때
@@ -48,7 +49,7 @@ bash scripts/install-wsl.sh check
 .\scripts\validate.ps1 -WithWsl -Live
 ```
 
-첫 명령은 배색 후보와 명암비를 검사하고, 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. `-Live`는 전체 구성의 실제 설치 상태도 읽는다. 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하지 않는다.
+첫 명령은 배색 후보와 명암비를 검사하고, 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. PowerShell 7이 있으면 Nexus 헬퍼도 가짜 키로 시험한다. `-Live`는 전체 구성의 실제 설치 상태도 읽는다. 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하거나 실제 Nexus 키를 읽지 않는다.
 
 ## 공개 범위
 

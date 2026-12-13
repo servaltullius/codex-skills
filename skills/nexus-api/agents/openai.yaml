@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nexus Mods API"
+  short_description: "Windows와 WSL에서 저장된 키로 Nexus Mods 인증과 조회를 수행합니다"
+  default_prompt: "$nexus-api 키와 계정 정보를 표시하지 말고 Nexus Mods API 인증이 되는지 확인해 줘."

@@ -74,6 +74,19 @@ powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Sta
 
 설치기는 설정에 없는 키를 추가하고 원래 TOML을 다시 파싱해 결과를 비교한다. 기존 MCP 등록은 하나의 단위로 유지한다. 파일 충돌을 발견하면 기존 값을 강제로 바꾸지 않는다. 쓰기 도중 중단되면 이미 생성된 파일과 백업을 확인하고 `plan`부터 다시 실행한다.
 
+## Nexus Mods API
+
+[nexus-api](../skills/nexus-api/SKILL.md)를 쓰려면 Windows에 PowerShell 7을 설치한다. WSL에서는 Windows 실행 파일 호출과 `wslpath`가 필요하다. 두 환경이 Windows 자격 증명 관리자에 저장한 키 한 개를 쓴다. 키는 Git과 복구 폴더에서 제외된다.
+
+Windows 터미널에서 먼저 인증 상태를 확인한다. 기존에 `nexusmods-api-key`를 등록했다면 그대로 사용할 수 있다.
+
+```powershell
+$nx = "$HOME/.agents/skills/nexus-api/scripts/nexus-api.ps1"
+pwsh.exe -NoProfile -NonInteractive -File $nx check
+```
+
+키가 없거나 거부된 경우에만 사용자가 같은 터미널에서 `pwsh.exe -NoProfile -File $nx set`을 실행하고 가려진 입력란에 직접 입력한다. 키를 명령에 붙이지 않는다. WSL에서는 `bash "$HOME/.agents/skills/nexus-api/scripts/nexus-api.sh" check`로 확인한다. 양쪽 모두 `NEXUS_KEY=ok`이면 준비가 끝난다.
+
 ## 다음 PC를 위한 백업 갱신
 
 ```powershell
