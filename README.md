@@ -42,6 +42,28 @@ bash scripts/install-wsl.sh check
 - [nexus-api](skills/nexus-api/SKILL.md)는 Windows 자격 증명 관리자에 저장한 키로 두 환경에서 Nexus Mods 인증과 API 조회를 수행한다. Windows용 PowerShell 7이 필요하다. 새 PC에서는 [키 등록 절차](docs/recovery.md#nexus-mods-api)를 확인한다.
 - [skyrim-devbench](skills/skyrim-devbench/SKILL.md)는 MO2 공용 잠금, 실행 소유권과 DevBench 상태를 확인한 뒤 게임 동작을 시험한다. 키보드, 마우스, 휠과 카메라 입력은 [SPS DevBench Controls](https://github.com/servaltullius/SPS-DevBench-Controls)에서 별도 관리한다.
 
+## 선택 훅
+
+설치기는 훅을 켜지 않는다. 쓰려면 `%USERPROFILE%\.codex\hooks.json`(WSL은 `~/.codex/hooks.json`)에 등록한 뒤 Codex 앱의 Settings > Hooks나 CLI의 `/hooks`에서 검토하고 신뢰한다. 신뢰하기 전에는 실행되지 않는다. 두 훅 모두 Python 표준 라이브러리만 사용한다.
+
+- [language_guard.py](scripts/hooks/language_guard.py)는 Stop 훅이다. 최종 답변의 코드·URL 밖에 한자가 세 글자 이상 이어지면 한국어로 다시 쓰게 한다. 한 턴에 한 번만 요청한다. 답에 일본어 가나가 있거나, 사용자가 그 턴에 한자를 쓰거나 중국어·일본어·한자·번역을 요청했으면 통과시킨다.
+- [publish_gate.py](scripts/hooks/publish_gate.py)는 `^Bash$` PreToolUse 훅이다. GitHub 릴리스, 저장소 공개 생성·공개 범위 변경·삭제·포크, 공개 gist, 이슈·PR 쓰기, 워크플로 실행, `gh api` 쓰기와 GraphQL mutation, 태그·강제·삭제 푸시, Nexus Mods 게시를 실행 전에 막고 승인 확인과 독립 검토를 요구한다. `bash -c`, `pwsh -Command`, `cmd /c`, `wsl`로 감싼 명령도 본다. 검토를 마친 명령은 거부 사유에 적힌 `CODEX_PUBLISH_REVIEWED=<해시>` 표시를 붙여 다시 실행한다. 표시는 그 명령에만 맞는다. 일반 브랜치 푸시, 조회용 `gh` 명령, 명령 이름을 글자로만 담은 `rg`·`echo`는 통과한다.
+
+저장소를 `G:\projects\codex-skills`에 복제했다면 다음처럼 등록한다. Windows는 `commandWindows`, WSL은 `command`를 사용하므로 WSL의 `~/.codex/hooks.json`은 Windows 파일에 심볼릭 링크로 연결해도 된다.
+
+```json
+{
+  "hooks": {
+    "Stop": [{"hooks": [{"type": "command", "timeout": 10,
+      "command": "python3 -I /mnt/g/projects/codex-skills/scripts/hooks/language_guard.py",
+      "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\language_guard.py\""}]}],
+    "PreToolUse": [{"matcher": "^Bash$", "hooks": [{"type": "command", "timeout": 10,
+      "command": "python3 -I /mnt/g/projects/codex-skills/scripts/hooks/publish_gate.py",
+      "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\publish_gate.py\""}]}]
+  }
+}
+```
+
 ## 설치를 검사할 때
 
 ```powershell
