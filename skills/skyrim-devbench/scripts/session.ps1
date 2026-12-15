@@ -104,12 +104,19 @@ $lease = Assert-Lease
 if ($Action -eq 'Start') {
     if ($ExpectedGame -or $Mo2ProcessId -or $Readiness) { throw 'Probe parameters supplied to Start.' }
     $modlist = Join-Path $root "profiles\$Profile\modlist.txt"
-    # Accept MO2's default release-folder name (devbench-v1.41.0) as well as custom display names.
-    $mods = @(Get-Content -LiteralPath $modlist -Encoding UTF8 |
-        Where-Object { $_ -match '^\+.*devbench' -and $_ -notmatch '[\\/]' -and
-            [IO.File]::Exists((Join-Path $root ('mods\' + $_.Substring(1) + '\SKSE\Plugins\devbench.dll'))) })
-    if ($mods.Count -ne 1) { throw 'Expected one enabled DevBench in this profile. Inspect the mod list.' }
-    $dll = Join-Path $root ('mods\' + $mods[0].Substring(1) + '\SKSE\Plugins\devbench.dll')
+    # MO2 folder names are user-defined. Check the actual file under each enabled mod.
+    $invalid = [IO.Path]::GetInvalidFileNameChars()
+    $providers = @(foreach ($line in [IO.File]::ReadLines($modlist)) {
+        if (!$line.StartsWith('+') -or $line.Length -lt 2) { continue }
+        $name = $line.Substring(1)
+        if ($name.IndexOfAny($invalid) -ge 0 -or $name.EndsWith('.') -or $name.EndsWith(' ')) { continue }
+        $candidate = [IO.Path]::Combine($root, 'mods', $name, 'SKSE\Plugins\devbench.dll')
+        if ([IO.File]::Exists($candidate)) { $candidate }
+    })
+    if ($providers.Count -ne 1) {
+        throw "Expected one enabled DevBench in this profile. Found $($providers.Count) providers of SKSE\Plugins\devbench.dll."
+    }
+    $dll = $providers[0]
     foreach ($f in @($mo,$bridge,$dll)) {
         if (-not [IO.File]::Exists($f)) { throw "File missing: $f" }
     }

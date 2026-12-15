@@ -164,6 +164,56 @@ class Install(unittest.TestCase):
         self.assertFalse(self.home.exists())
 
     @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_devbench_start_checks_enabled_dll_providers(self):
+        # Run the real Start preflight against a disposable root. Stub the process
+        # boundary and use empty files so no game or MO2 binary can be launched.
+        tool = self.base / "TOOLS/mo2-lock.ps1"
+        tool.parent.mkdir()
+        tool.write_bytes((ROOT / "templates/mo2-lock.ps1").read_bytes())
+        ps = ["powershell.exe", "-NoProfile"]
+        lease = json.loads(subprocess.check_output([
+            *ps, "-File", str(tool), "acquire", "-Owner", "test", "-Purpose", "test",
+            "-Profile", "fixture", "-ProcessNames", "NoSuchFixtureProcess",
+        ]))
+        env = dict(os.environ, FIXTURE_ROOT=str(self.base), FIXTURE_LOCK=lease["lock"]["id"],
+                   SESSION_SCRIPT=str(ROOT / "skills/skyrim-devbench/scripts/session.ps1"))
+        command = """
+            function Get-Process { }
+            function Invoke-CimMethod { @{ ReturnValue = 0; ProcessId = 123 } }
+            try {
+                & $env:SESSION_SCRIPT Start -Root $env:FIXTURE_ROOT -Profile fixture -LockId $env:FIXTURE_LOCK
+            } catch { Write-Output $_.Exception.Message; exit 1 }
+        """
+        modlist = self.base / "profiles/fixture/modlist.txt"
+        modlist.parent.mkdir(parents=True)
+        (self.base / "ModOrganizer.exe").touch()
+        bridge = tool.parent / "devbench-bridge/devbench-bridge.exe"
+        bridge.parent.mkdir()
+        bridge.touch()
+        for name in ("QA Tools", "devbench-v1.41.0", "[테스트] 도구", ".", ".."):
+            dll = self.base / "mods" / name / "SKSE/Plugins/devbench.dll"
+            dll.parent.mkdir(parents=True)
+            dll.touch()
+        for entries, providers in [
+            ("+devbench-v1.41.0", 1),
+            ("+QA Tools\n-devbench-v1.41.0\n+DevBench Input", 1),
+            ("+[테스트] 도구", 1),
+            ("-QA Tools\n+DevBench Input", 0),
+            ("+QA Tools\n+devbench-v1.41.0", 2),
+            ("+../mods/QA Tools\n+..\\mods\\QA Tools\n+.\n+..\n+", 0),
+        ]:
+            with self.subTest(entries=entries):
+                modlist.write_text(entries + "\n", encoding="utf-8-sig")
+                result = subprocess.run([*ps, "-Command", command], env=env, capture_output=True)
+                if providers == 1:
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["status"], "launched")
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"Expected one enabled DevBench", result.stdout)
+                    self.assertIn(f"Found {providers} providers".encode(), result.stdout)
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
     def test_lease_template(self):
         tool = self.base / "TOOLS/mo2-lock.ps1"
         tool.parent.mkdir()

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interview Me"
+  short_description: "한 번에 한 가지씩 물어 목적과 성공 기준, 제외할 범위를 정리합니다"
+  default_prompt: "$interview-me 만들고 싶은 것과 성공 기준을 질문으로 함께 정리해 줘."
