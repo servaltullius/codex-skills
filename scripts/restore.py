@@ -114,7 +114,7 @@ class Restore:
         else:
             self.links[path] = target
 
-    def profile(self, name, home, mo2):
+    def profile(self, name, home, mo2, build_root=None):
         cfg = home / "config.toml"
         original = content(cfg)
         target = build(name, self.args, self.wh, mo2, self.missing, self.ready)
@@ -131,6 +131,8 @@ class Restore:
             text = content(src)
             if name == "windows" and mo2:
                 text = text.replace("공유 환경에서 MO2·게임", chr(96) + str(mo2) + chr(96) + "에서 MO2·게임")
+            if name == "windows" and build_root:
+                text = text.replace("공용 빌드 폴더에 프로젝트별로", f"`{build_root}\\<프로젝트>`에")
             if content(agents).strip() != text.strip():
                 self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
 
@@ -158,7 +160,14 @@ class Restore:
             self.link(skills / name, ROOT / "skills" / name)
         if self.args.full:
             extras.prepare(self)
-        self.profile(extras.SIDE, self.home / ".codex", mo2)
+        build_root = paths.get("skyrim_build_root") if WINDOWS else None
+        if build_root:
+            if not isinstance(build_root, str) or not Path(build_root).is_absolute() or any(
+                c in build_root for c in "\n\r`"
+            ):
+                raise ValueError("Use an absolute Windows folder for skyrim_build_root.")
+            build_root = Path(build_root)
+        self.profile(extras.SIDE, self.home / ".codex", mo2, build_root)
         if WINDOWS:
             self.profile("isolated", self.home / ".codex-cli", None)
             launcher = self.home / ".codex-cli-bin/codex-cli.cmd"

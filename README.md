@@ -10,6 +10,12 @@
 
 [전체 복원 순서](docs/recovery.md) · [버전과 외부 의존성](docs/dependencies.md) · [변경 기록](CHANGELOG.md)
 
+## 작업 기본값
+
+새 프로필은 GPT-6.3 Astra의 `high`를 쓴다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+
+일반 [전역 지침](templates/AGENTS.md)은 목표와 제약을 유지하고, 막힌 도구를 복구하거나 대체하면서 요청 범위의 구현·검증·정리까지 이어 가도록 한다. [격리 CLI](templates/AGENTS.isolated.md)는 별도 쓰기 경계를 유지한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
+
 ## 처음 설치할 때
 
 Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows의 일반 CLI와 WSL의 Linux CLI는 각 환경에서 따로 설치한다. 검증한 CLI는 `0.177.1`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.
@@ -46,7 +52,9 @@ bash scripts/install-wsl.sh check
 
 설치기는 훅을 켜지 않는다. 쓰려면 `%USERPROFILE%\.codex\hooks.json`(WSL은 `~/.codex/hooks.json`)에 등록한 뒤 Codex 앱의 Settings > Hooks나 CLI의 `/hooks`에서 검토하고 신뢰한다. 신뢰하기 전에는 실행되지 않는다. 두 훅 모두 Python 표준 라이브러리만 사용한다.
 
-- [language_guard.py](scripts/hooks/language_guard.py)는 Stop 훅이다. 최종 답변의 코드·URL 밖에 한자가 세 글자 이상 이어지면 한국어로 다시 쓰게 한다. 한 턴에 한 번만 요청한다. 답에 일본어 가나가 있거나, 사용자가 그 턴에 한자를 쓰거나 중국어·일본어·한자·번역을 요청했으면 통과시킨다.
+- [language_guard.py](scripts/hooks/language_guard.py)는 최종 답변을 보낼 때 한 턴에 한 번만 재검토를 요청한다. 진행 중에 이미 보낸 메시지는 검사하지 못한다.
+  - 같은 턴의 마지막 요청이 “계속 진행해 줘” 같은 짧은 진행 지시이고 답변에 다음 단계 제안이 보이면, 원래 승인 범위에서 미완료 작업이 남았는지 다시 판단하게 한다. 새 권한을 주지 않는다. 대화 기록이나 턴 식별자가 없으면 이 점검을 건너뛴다. 문구로 판별하므로 놓치거나 불필요하게 다시 확인할 수 있다.
+  - 코드·URL 밖에 한자가 세 글자 이상 이어지면 한국어로 다시 쓰게 한다. 답에 일본어 가나가 있거나, 사용자가 그 턴에 한자를 쓰거나 중국어·일본어·한자·번역을 요청했으면 언어 검사를 통과시킨다.
 - [publish_gate.py](scripts/hooks/publish_gate.py)는 `^Bash$` PreToolUse 훅이다. GitHub 릴리스, 저장소 공개 생성·공개 범위 변경·삭제·포크, 공개 gist, 이슈·PR 쓰기, 워크플로 실행, `gh api` 쓰기와 GraphQL mutation, 태그·강제·삭제 푸시, Nexus Mods 게시를 실행 전에 막고 승인 확인과 독립 검토를 요구한다. `bash -c`, `pwsh -Command`, `cmd /c`, `wsl`로 감싼 명령도 본다. 검토를 마친 명령은 거부 사유에 적힌 `CODEX_PUBLISH_REVIEWED=<해시>` 표시를 붙여 다시 실행한다. 표시는 그 명령에만 맞는다. 일반 브랜치 푸시, 조회용 `gh` 명령, 명령 이름을 글자로만 담은 `rg`·`echo`는 통과한다.
 
 저장소를 `G:\projects\codex-skills`에 복제했다면 다음처럼 등록한다. Windows는 `commandWindows`, WSL은 `command`를 사용하므로 WSL의 `~/.codex/hooks.json`은 Windows 파일에 심볼릭 링크로 연결해도 된다.

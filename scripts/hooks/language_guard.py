@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Codex Stop hook that asks for a Korean rewrite when a final answer drifts into Chinese.
+"""One Codex Stop check for Korean answers and premature handoffs.
+
+For a bare Korean continuation request followed by another recommendation,
+ask the model to recheck unfinished work. Never infer permission or repeat
+the check on an already continued turn. Keep the installed entry point.
 
 Codex passes the Stop event as JSON on stdin. When the last assistant message has a
 run of three or more Han characters outside code and URLs, the hook returns a Stop
@@ -32,16 +36,37 @@ HAN_REQUEST = re.compile(
 )
 USER_MARKERS = (b'"UserMessage"', b'"user_message"')
 CHUNK_BYTES = 1024 * 1024
+CONTINUE = re.compile(
+    r"(?:(?:네|예|그럼)\s*[,，]?\s*)?(?:계속\s*|다음\s*(?:작업\s*)?)?"
+    r"(?:진행|계속)\s*(?:해\s*(?:줘요?|주세요)|합시다)?[.!~]*"
+)
+HANDOFF = re.compile(
+    r"다음(?:에는|으로는?|은|\s*(?:작업|단계|목표|개선|최적화|핵심))"
+    r"[^\n]{0,200}(?:좋겠|추천|권장|제안|진행하겠|검증하겠|분석하겠|파고들겠)"
+    r"|^(?:#{1,5} +|\*{2})다음\s*(?:작업|단계|목표|(?:\S+ +){0,2}(?:개선|최적화|공략) 대상)"
+    r"|^#{1,5} +다음으로\s*(?:개선|확인|검증|구현)할"
+    r"|(?:이어서|계속|다음\s*(?:작업|단계)(?:을|를|로)?)\s*진행할까요",
+    re.M,
+)
+BOUNDARY = re.compile(
+    r"승인|권한|사용자\s*(?:결정|선택|확인|입력)|보류|중단 요청|범위 밖|범위 외|"
+    r"목표(?:를|가)?\s*(?:모두\s*)?달성(?:했|한 상태| 완료)|"
+    r"(?:게시|배포|릴리스|푸시|커밋|삭제|외부 전송)[^\n]{0,35}(?:추천|제안|권장|좋겠|할까요)|"
+    r"다음[^\n]{0,60}(?:게시|배포|릴리스|푸시|커밋|삭제|외부 전송)"
+)
 
 
-def han_runs(text):
+def prose(text):
     if not isinstance(text, str):
-        return []
+        return ""
     text = FENCED_CODE.sub(" ", text)
     text = INDENTED_CODE.sub(" ", text)
     text = INLINE_CODE.sub(" ", text)
-    text = URL.sub(" ", text)
-    return HAN_RUN.findall(text)
+    return URL.sub(" ", text)
+
+
+def han_runs(text):
+    return HAN_RUN.findall(prose(text))
 
 
 def user_text(item):
@@ -65,7 +90,7 @@ def user_text(item):
     return None
 
 
-def last_user_message(transcript_path):
+def last_user_message(transcript_path, turn_id=None):
     """Scan the rollout backwards in chunks and return the latest user message, or ""."""
     if not isinstance(transcript_path, str) or not transcript_path:
         return ""
@@ -85,10 +110,13 @@ def last_user_message(transcript_path):
                     if not any(marker in line for marker in USER_MARKERS):
                         continue
                     try:
-                        text = user_text(json.loads(line.decode("utf-8", errors="replace")))
+                        record = json.loads(line.decode("utf-8", errors="replace"))
+                        text = user_text(record)
                     except ValueError:
                         continue
                     if text is not None:
+                        if turn_id and record["payload"].get("turn_id") != turn_id:
+                            return ""
                         return text
     except (OSError, ValueError, TypeError):
         return ""
@@ -99,10 +127,32 @@ def decide(event):
     if event.get("stop_hook_active"):
         return {}
     answer = event.get("last_assistant_message")
-    runs = han_runs(answer)
+    body = prose(answer)
+    runs = HAN_RUN.findall(body)
+    turn_id = event.get("turn_id")
+    handoff = (
+        turn_id and event.get("hook_event_name") == "Stop" and not event.get("agent_id")
+        and HANDOFF.search(body) and not BOUNDARY.search(body)
+    )
+    if not runs and not handoff:
+        return {}
+    path = event.get("transcript_path")
+    user_message = last_user_message(path, turn_id if handoff else None)
+    if handoff and CONTINUE.fullmatch(user_message.strip()):
+        return {
+            "decision": "block",
+            "reason": (
+                "자동 종료 점검입니다. 새 사용자 지시나 추가 승인이 아닙니다. "
+                "기존 목표와 완료 기준, 보류·중단·권한 범위를 다시 확인하세요. "
+                "이미 허용된 미완료 작업이 있고 지금 진행할 수 있을 때만 이어서 수행하고 검증하세요. "
+                "목표가 끝났거나 결정·권한이 필요하거나 더 진행할 수 없다면 그대로 종료하세요. "
+                "범위 밖의 제안은 실행하지 마세요. 답변은 사용자가 지정한 언어, 기본은 한국어로 작성하세요."
+            ),
+        }
     if not runs or KANA.search(answer):
         return {}
-    user_message = last_user_message(event.get("transcript_path"))
+    if handoff and not user_message:
+        user_message = last_user_message(path)
     if han_runs(user_message) or HAN_REQUEST.search(user_message):
         return {}
     sample = ", ".join(dict.fromkeys(runs))[:80]

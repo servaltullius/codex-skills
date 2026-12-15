@@ -94,6 +94,41 @@ class TestLanguageGuard(unittest.TestCase):
     def test_allows_when_already_continued(self):
         self.assertEqual(run_hook("language_guard.py", stop_event("第一次", stop_hook_active=True)), {})
 
+    def test_rechecks_bare_continuations_once(self):
+        for request, answer in [
+            ("네 진행해주세요", "목표까지 32초가 남았습니다. 다음은 초기화를 분석하는 게 좋겠습니다."),
+            ("계속 진행해 줘요", "### 다음 목표\n두 번째 환경에서도 검증할 예정입니다."),
+            ("진행합시다", "이어서 진행할까요?"),
+            ("다음 작업 진행", "**다음 작업은** 원자료 확인을 권장합니다."),
+        ]:
+            with self.subTest(request=request):
+                out = self.run_with_transcript([user_line(request)], answer)
+                self.assertEqual(out["decision"], "block")
+                self.assertIn("추가 승인이 아닙니다", out["reason"])
+                self.assertNotIn(answer, out["reason"])
+
+    def test_no_continuation_on_stale_or_ambiguous_input(self):
+        answer = "다음 단계는 실기기 검증을 추천합니다."
+        stale = user_line("진행해줘")
+        stale["payload"]["turn_id"] = "old"
+        for lines in ([stale], [legacy_user_line("진행해줘")], [], [user_line("조사만 진행해줘")],
+                      [user_line("진행해주세요"), user_line("일단 중단")], [user_line("방법만 추천해줘")]):
+            self.assertEqual(self.run_with_transcript(lines, answer), {})
+
+    def test_respects_boundaries_and_completion(self):
+        for answer in ("테스트를 완료했습니다.", "목표를 달성했습니다. 다음 단계는 문서화를 추천합니다.",
+                       "다음 작업은 배포를 권장합니다.", "### 다음 단계\n사용자 선택이 필요합니다.",
+                       "다음 단계는 검증을 추천합니다. 권한이 없습니다.", "다음 작업은 보류합니다.",
+                       "다음 단계는 검증을 추천합니다. 요청 범위 밖입니다.", "~~~\n### 다음 작업\n~~~"):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.run_with_transcript([user_line("진행해주세요")], answer), {})
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "session.jsonl"
+            path.write_text(json.dumps(user_line("진행해줘")), encoding="utf-8")
+            for override in ({"stop_hook_active": True}, {"agent_id": "child"}, {"turn_id": None}):
+                event = stop_event("계속 진행할까요?", transcript_path=str(path), **override)
+                self.assertEqual(run_hook("language_guard.py", event), {})
+
     def test_allows_korean_short_hanja_and_japanese(self):
         self.assertEqual(run_hook("language_guard.py", stop_event("한국어로만 답합니다. 漢字 두 글자는 허용합니다.")), {})
         self.assertEqual(run_hook("language_guard.py", stop_event("日本語の説明です。設定を確認しました。")), {})

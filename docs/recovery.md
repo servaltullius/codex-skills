@@ -34,6 +34,8 @@ $options = @('--bundle', $bundle, '--mo2-root', $mo2)
 - Windows의 이전 권한 설정까지 의도적으로 재현할 때에만 **최초 설치 전에** `$options += '--match-access'`를 실행한다. Windows 앱과 일반 CLI에서 `danger-full-access`, `approval_policy = "never"`가 적용되므로 파일 접근 제한과 승인 확인이 사라진다. 격리 CLI에는 적용되지 않는다. 이미 설정한 값이 있으면 보존한다.
 - 격리 CLI는 `%USERPROFILE%\.codex-cli-bin\codex-cli.cmd`를 사용한다. 이 디렉터리를 사용자 PATH 뒤에 추가하면 `codex-cli`로 호출할 수 있다. 일반 `codex`는 npm 설치본으로 유지한다. 격리 CLI의 `CODEX_HOME`은 그 프로세스에만 설정된다.
 
+`%USERPROFILE%\.codex-skills\paths.json`의 `skyrim_build_root`에 공용 빌드 폴더의 Windows 절대 경로를 넣으면 Windows와 WSL의 공용 지침에 프로젝트별 경로가 들어간다. 비워 두면 공용 폴더를 찾도록 안내한다. 설치기가 빌드 폴더를 만들거나 기존 파일을 이동하지 않는다. 기존 지침을 갱신할 때는 개인 설정 차이를 확인하고 `plan --replace-guidance`로 범위를 확인한 뒤 `apply --replace-guidance`를 쓴다. 두 Windows 지침이 함께 교체될 수 있다.
+
 ## 3. WSL 복원
 
 WSL에서 Windows와 같은 저장소를 연다. Windows PowerShell 호출과 `wslpath`가 동작해야 한다. WSL의 Node.js 및 npm을 사용한다. nvm을 사용하면 기본 Node 버전을 지정한다. WSL용 실행기는 비대화형 셸에서도 nvm 기본 버전을 찾는다.

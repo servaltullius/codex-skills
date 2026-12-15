@@ -108,6 +108,23 @@ class Install(unittest.TestCase):
         self.assertEqual(len(backup), 1)
         self.assertEqual(backup[0].read_bytes(), initial)
 
+    @unittest.skipUnless(WINDOWS, "Windows renders the shared instructions")
+    def test_personal_build_folder_survives_guidance_refresh(self):
+        prefs = self.home / ".codex-skills/paths.json"
+        prefs.parent.mkdir(parents=True)
+        root = self.base / "공용 빌드"
+        prefs.write_text(json.dumps({"skyrim_build_root": str(root)}), encoding="utf-8")
+        agents = self.home / ".codex/AGENTS.md"
+        agents.parent.mkdir()
+        agents.write_bytes(b"local")
+        self.run_cli("apply")
+        self.assertEqual(agents.read_bytes(), b"local")
+        self.run_cli("apply", "--replace-guidance")
+        self.assertIn(str(root / "<프로젝트>"), agents.read_text(encoding="utf-8"))
+        self.assertNotIn(str(root), (self.home / ".codex-cli/AGENTS.md").read_text(encoding="utf-8"))
+        self.assertFalse(root.exists())
+        self.run_cli("check", "--replace-guidance")
+
     def test_block_real_directory(self):
         occupied = self.home / ".agents/skills/evidence-debug"
         occupied.mkdir(parents=True)
