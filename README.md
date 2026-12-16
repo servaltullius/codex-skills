@@ -20,6 +20,12 @@ Windows 앱과 일반 CLI에는 [codex-team](templates/windows-team/skills/codex
 
 ### 프로젝트를 이어서 작업할 때
 
+[work](skills/work/SKILL.md)는 여러 단계의 구현과 인수인계, 성능 실험, 설치·복구에 적용한다. 단순한 수정은 해당 동작만 검증한다. 프로젝트의 합의된 판정 기준을 유지하고 [성능 비교](skills/work/references/performance.md)와 [설치·복구](skills/work/references/operations.md)를 구분한다. 후속 변경으로 검증본을 혼동할 수 있으면 [체크포인트 검사](skills/work/references/checkpoint.md)로 Git 상태와 지정한 산출물을 대조한다. 자동 커밋이나 파일 정리는 하지 않는다.
+
+[동작 검증](skills/work/references/verification.md)은 같은 검사로 버그 수정 전 실패와 수정 후 통과를 확인한다. [리팩터링](skills/work/references/refactoring.md) 전에 유지할 동작을 고정한다. [중단한 작업을 재개](skills/work/references/lifecycle.md)할 때는 실제로 반영된 단계를 먼저 확인한다.
+
+지침이나 스킬의 동작을 바꿀 때는 [행동 비교](skills/work/references/evaluation.md)를 따른다. 스킬명을 알려주지 않은 과제와 적용 대상이 아닌 과제를 함께 비교하고, 실제로 읽은 문서와 최종 판단을 따로 확인한다. Windows와 WSL이 같은 원본을 읽으므로 전역 변경은 공유 경로 밖에서 검수한다.
+
 새 프로젝트에서 첫 구현을 하거나 기존 프로젝트의 기록을 찾기 어려울 때는 루트 `AGENTS.md`에 읽을 문서의 상대 경로와 우선순위, 검증 방법을 연결한다. 별도 기록이 없는 작은 프로젝트라면 여기에 간략히 적는다. 질문이나 단발성 수정만으로 파일을 만들지 않는다.
 
 현황은 한 곳에서 갱신한다. 예를 들어 가져오기 단계를 마치고 내보내기로 넘어가면 기존 일지와 링크를 그대로 두고, 현황에서 내보내기 기록을 연결한다. 다음에 내보내기를 고치면 그 기록을 갱신한다. 실패한 접근은 관측 근거와 다시 시도할 조건을 함께 남긴다. 파일명과 폴더는 각 프로젝트의 기존 관례를 따른다.
@@ -64,7 +70,10 @@ bash scripts/install-wsl.sh check
 - [language_guard.py](scripts/hooks/language_guard.py)는 최종 답변을 보낼 때 한 턴에 한 번만 재검토를 요청한다. 진행 중에 이미 보낸 메시지는 검사하지 못한다.
   - 같은 턴의 마지막 요청이 “계속 진행해 줘” 같은 짧은 진행 지시이고 답변에 다음 단계 제안이 보이면, 원래 승인 범위에서 미완료 작업이 남았는지 다시 판단하게 한다. 새 권한을 주지 않는다. 대화 기록이나 턴 식별자가 없으면 이 점검을 건너뛴다. 문구로 판별하므로 놓치거나 불필요하게 다시 확인할 수 있다.
   - 코드·URL 밖에 한자가 세 글자 이상 이어지면 한국어로 다시 쓰게 한다. 답에 일본어 가나가 있거나, 사용자가 그 턴에 한자를 쓰거나 중국어·일본어·한자·번역을 요청했으면 언어 검사를 통과시킨다.
-- [publish_gate.py](scripts/hooks/publish_gate.py)는 `^Bash$` PreToolUse 훅이다. GitHub 릴리스, 저장소 공개 생성·공개 범위 변경·삭제·포크, 공개 gist, 이슈·PR 쓰기, 워크플로 실행, `gh api` 쓰기와 GraphQL mutation, 태그·강제·삭제 푸시, Nexus Mods 게시를 실행 전에 막고 승인 확인과 독립 검토를 요구한다. `bash -c`, `pwsh -Command`, `cmd /c`, `wsl`로 감싼 명령도 본다. 검토를 마친 명령은 거부 사유에 적힌 `CODEX_PUBLISH_REVIEWED=<해시>` 표시를 붙여 다시 실행한다. 표시는 그 명령에만 맞는다. 일반 브랜치 푸시, 조회용 `gh` 명령, 명령 이름을 글자로만 담은 `rg`·`echo`는 통과한다.
+- [publish_gate.py](scripts/hooks/publish_gate.py)는 `Bash`와 context-mode의 `ctx_execute`·`ctx_batch`(MCP 접두사 포함)에 적용하는 PreToolUse 훅이다. GitHub 릴리스, 저장소 공개 생성·공개 범위 변경·삭제·포크, 공개 gist, 이슈·PR 쓰기, 워크플로 실행, `gh api` 쓰기와 GraphQL mutation, 태그·강제·삭제 푸시, Nexus Mods 게시를 실행 전에 막고 승인 확인과 독립 검토를 요구한다.
+  - 셸과 배치에서는 `bash -c`, `pwsh -Command`, `cmd /c`, `wsl`로 감싼 명령도 본다. 일반 브랜치 푸시, 조회용 `gh` 명령, 따옴표 안의 명령을 출력·검색하는 `echo`·`rg`는 통과한다. 배치는 `commands` 전체를 검사하고 검색용 `queries`는 제외한다.
+  - Python·JavaScript 등에서는 명령 문자열, 인자 배열, `api.nexusmods.com` 대상 쓰기 요청을 찾는다. 코드를 실행하지 않고 판별하므로 동적으로 조립한 명령은 놓치거나 예시 문자열을 차단할 수 있다.
+  - 검토 후 거부 사유에 나온 `CODEX_PUBLISH_REVIEWED=<해시>`를 명령 앞에 붙인다. PowerShell은 `$env:CODEX_PUBLISH_REVIEWED='<해시>';`, 스크립트는 첫 줄에 `# CODEX_PUBLISH_REVIEWED=<해시>` 또는 `// CODEX_PUBLISH_REVIEWED=<해시>`를 쓴다. 배치는 한 명령에 표시한다. 코드나 배치의 명령·순서가 바뀌면 다시 검토한다.
 
 저장소를 `G:\projects\codex-skills`에 복제했다면 다음처럼 등록한다. Windows는 `commandWindows`, WSL은 `command`를 사용하므로 WSL의 `~/.codex/hooks.json`은 Windows 파일에 심볼릭 링크로 연결해도 된다.
 
@@ -74,7 +83,7 @@ bash scripts/install-wsl.sh check
     "Stop": [{"hooks": [{"type": "command", "timeout": 10,
       "command": "python3 -I /mnt/g/projects/codex-skills/scripts/hooks/language_guard.py",
       "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\language_guard.py\""}]}],
-    "PreToolUse": [{"matcher": "^Bash$", "hooks": [{"type": "command", "timeout": 10,
+    "PreToolUse": [{"matcher": "^(Bash|(.*__)?ctx_(execute|batch))$", "hooks": [{"type": "command", "timeout": 10,
       "command": "python3 -I /mnt/g/projects/codex-skills/scripts/hooks/publish_gate.py",
       "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\publish_gate.py\""}]}]
   }

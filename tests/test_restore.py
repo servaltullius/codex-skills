@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -173,6 +174,56 @@ class Install(unittest.TestCase):
         self.run_cli("apply", "--repair-links")
         self.assertTrue(link.samefile(ROOT / "skills/evidence-debug"))
         self.run_cli("check")
+
+    def test_resume_before_work_link(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        import restore
+
+        create = restore.create_link
+        def interrupt(path, target):
+            if target == ROOT / "skills/work":
+                raise InterruptedError("before work link")
+            create(path, target)
+
+        with patch.object(sys, "argv", ["restore.py", "apply", *self.args]), \
+                patch.object(restore, "create_link", interrupt), redirect_stdout(StringIO()):
+            with self.assertRaisesRegex(InterruptedError, "before work link"):
+                restore.main()
+        config = self.home / ".codex/config.toml"
+        prior = config.read_bytes()
+        self.assertFalse((self.home / ".agents/skills/work").exists())
+        self.run_cli("apply")
+        self.run_cli("check")
+        self.assertEqual(config.read_bytes(), prior)
+        self.assertIn("0 files, 0 links", self.run_cli("apply"))
+
+    def test_incomplete_work_link(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import restore
+        source = self.base / "skills/work"
+        shutil.copytree(ROOT / "skills/work", source)
+        link = self.home / ".agents/skills/work"
+        link.parent.mkdir(parents=True)
+        restore.create_link(link, source)
+        with patch.object(restore, "ROOT", self.base):
+            task = restore.Restore(SimpleNamespace(home=self.home, windows_home=self.base))
+            task.link(link, source)
+            self.assertFalse(task.gaps)
+            for file in [source / "SKILL.md", source / "scripts/checkpoint.py",
+                         *sorted((source / "references").glob("*.md"))]:
+                with self.subTest(file=file.name):
+                    original = file.read_bytes()
+                    file.unlink()
+                    task.gaps.clear()
+                    task.link(link, source)
+                    self.assertTrue(any(str(file) in gap for gap in task.gaps))
+                    file.write_bytes(original)
+                    task.gaps.clear()
+                    task.link(link, source)
+                    self.assertFalse(task.gaps)
 
     def test_missing_bundle(self):
         self.run_cli("apply", "--bundle", str(self.base / "missing"), expected=1)

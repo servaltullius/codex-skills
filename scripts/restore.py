@@ -14,7 +14,11 @@ import extras
 from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
 
 ROOT = TEMPLATES.parent
-OWN = ("design-direction", "evidence-debug", "interview-me", "nexus-api", "skyrim-devbench")
+OWN = ("design-direction", "evidence-debug", "interview-me", "nexus-api", "skyrim-devbench", "work")
+WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",
+              "references/lifecycle.md", "references/operations.md",
+              "references/performance.md", "references/refactoring.md",
+              "references/verification.md", "scripts/checkpoint.py")
 
 
 def isolated_launcher():
@@ -99,6 +103,14 @@ class Restore:
         self.writes[path] = (old, data, executable)
 
     def link(self, path, target):
+        required = [target] if target.name == "AGENTS.md" else [target / "SKILL.md"]
+        if target == ROOT / "skills/work":
+            required.extend(target / name for name in WORK_FILES)
+        missing = [source for source in required if not self.ready(source)]
+        if missing:
+            for source in missing:
+                self.missing(f"Missing link source: {source}")
+            return
         if same(path, target):
             return
         if not path.parent.resolve().is_relative_to(self.home):
@@ -109,10 +121,7 @@ class Restore:
                 self.errors.append(f"Occupied link destination: {path}")
                 return
             self.repairs[path] = os.readlink(path)
-        if not self.ready(target if target.name == "AGENTS.md" else target / "SKILL.md"):
-            self.missing(f"Missing link source: {target}")
-        else:
-            self.links[path] = target
+        self.links[path] = target
 
     def profile(self, name, home, mo2, build_root=None):
         cfg = home / "config.toml"

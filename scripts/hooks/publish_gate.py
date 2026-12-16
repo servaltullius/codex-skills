@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Codex PreToolUse hook that stops public or hard-to-undo publishing commands for review.
 
-Codex matches shell and unified exec calls as tool `Bash` and passes the command at
-`tool_input.command`. The hook joins `\\` and PowerShell backtick line continuations,
+Inspect Bash commands, context-mode batches and execution code. For scripts,
+look for literal command strings, argument vectors and Nexus HTTP writes without
+evaluating the code. The shell scanner joins backslash and PowerShell backtick continuations,
 splits the command at `;`, `&&`, `||`, `|` and line breaks, and reads each part as
 tokens. It looks at `gh` and `git` only where they run as programs, including inside
 `bash -c`, `pwsh -Command`, `cmd /c`, `wsl` and `Invoke-Expression`.
@@ -19,8 +20,8 @@ Denied:
 
 Ordinary branch pushes, read-only `gh` commands and text that only mentions these
 commands (for example in `rg` or `echo`) pass. A denied command can be rerun with the
-review marker the reason gives. The marker carries a hash of the command, so a marker
-added before the hook has seen the command does not pass.
+review marker the reason gives. The hash binds the marker to the reviewed input.
+This is a reminder, not proof of approval or a general-purpose interpreter.
 """
 import hashlib
 import json
@@ -30,18 +31,44 @@ import sys
 
 CONTINUATION = re.compile(r"(?:\\|`)\r?\n")
 SEPARATORS = re.compile(r"&&|\|\||[;|\n]")
-MARKER = re.compile(r"(?:\$env:)?CODEX_PUBLISH_REVIEWED\s*=\s*['\"]?([0-9A-Za-z]*)['\"]?\s*;?", re.I)
+MARKER = re.compile(
+    r"\b(?:https?|ftp)://\S+|"  # A URL can contain semicolons and assignments.
+    r"(?:(?<![^\s;])|(?<=&&))(?:(?:#|//)[ \t]*|export[ \t]+)?(?:\$env:)?"
+    r"""CODEX_PUBLISH_REVIEWED[ \t]*=[ \t]*(['"]?)(?P<token>[0-9a-z]+)\1(?=[\s;]|&&|$)[ \t]*(?:;|&&)?""",
+    re.I,
+)
+SHELLS = {"", "shell", "bash", "sh", "zsh", "dash", "ksh", "fish", "powershell", "pwsh", "cmd"}
+HASH_LANGUAGES = {"python", "python3", "py", "ruby", "rb", "perl", "pl"}
+JS_LANGUAGES = {"javascript", "js", "node", "nodejs", "typescript", "ts", "deno", "bun"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 MAX_ARGS = 256
-WRAPPERS = {"bash", "sh", "zsh", "pwsh", "powershell", "cmd", "wsl", "iex", "invoke-expression", "start-process"}
+WRAPPERS = (SHELLS - {"", "shell"}) | {"wsl", "iex", "invoke-expression", "start-process"}
 GH_VALUE_OPTIONS = {"-R", "--repo", "--hostname"}
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"}
 VERSION_NAME = re.compile(r"v\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.]+)?|\d+\.\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.]+)?")
 NEXUS_PUBLISH_FLAG = re.compile(r"--publish(?![\w-])")
-NEXUS_METHOD = re.compile(
-    r"(?:^|\s)(?:-X|--request)\s*['\"]?(?:post|put|patch|delete)\b|-method\s+['\"]?(?:post|put|patch|delete)\b", re.I
-)
+NEXUS_METHOD = re.compile(r"""(?:^|\s)(?:-X\s*|--request(?:=|\s+)|-method\s+)['"]?(?:post|put|patch|delete)\b""", re.I)
 NEXUS_BODY = re.compile(r"(?:^|\s)(?:-T|--upload-file|-d|--data(?:-[a-z]+)?|-F|--form)(?:\s|=|$)")
+NEXUS_HOST = re.compile(r"(?<![\w.-])api\.nexusmods\.com(?![\w.-])", re.I)
+HTTP_WRITE = re.compile(
+    r"""(?:\.|->|::)\s*(?:post|put|patch|delete)\s*(?:\(|\.new\b)"""
+    r"""|(?:\bmethod['"]?\s*(?::|=>?)\s*|\b(?:request|open)\s*\(\s*|CURLOPT_CUSTOMREQUEST\s*,\s*)"""
+    r"""['"`](?:post|put|patch|delete)['"`]|\bCURLOPT_POST\b""", re.I
+)
+# Each alternative consumes either an escape or a non-escape character, never both.
+SCRIPT_LITERAL = r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
+SCRIPT_TOKEN = re.compile(SCRIPT_LITERAL + r"|[()[\]{};\n]")
+BASH_SEPARATOR = re.compile(SCRIPT_LITERAL + r"|;[ \t]*")
+HASH_COMMENT = r"#[^\n]*"
+JS_COMMENT = r"\A#![^\n]*|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)"
+SCRIPT_COMMENTS = {
+    **dict.fromkeys(HASH_LANGUAGES, re.compile(SCRIPT_LITERAL + "|(" + HASH_COMMENT + ")")),
+    **dict.fromkeys(JS_LANGUAGES, re.compile(SCRIPT_LITERAL + "|(" + JS_COMMENT + ")")),
+    "php": re.compile(SCRIPT_LITERAL + "|(" + HASH_COMMENT + "|" + JS_COMMENT + ")"),
+}
+ARGV_PREFIX = re.compile(r"(?:\[\s*)?[rRbBuUfF]{0,2}")
+ARGV_VARIABLE = re.compile(r"\$?[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
+ASSIGNMENT = re.compile(r"\s*(?:(?:const|let|var)\s+)?\$?(\w+)\s*=(?!=)")
 
 LABELS = {
     "release": "GitHub 릴리스",
@@ -183,12 +210,14 @@ def nexus_publish(part):
     low = part.lower()
     if "nexus" in low and NEXUS_PUBLISH_FLAG.search(part):
         return True
-    if "api.nexusmods.com" in low and (NEXUS_METHOD.search(part) or NEXUS_BODY.search(part)):
+    if NEXUS_HOST.search(part) and (NEXUS_METHOD.search(part) or NEXUS_BODY.search(part)):
         return True
     return False
 
 
 def scan(command, labels, created_tags, depth=0):
+    if not re.search(r"gh|git|nexus", command, re.I):
+        return labels
     command = CONTINUATION.sub(" ", command)
     for part in SEPARATORS.split(command):
         if nexus_publish(part) and LABELS["nexus"] not in labels:
@@ -214,13 +243,87 @@ def scan(command, labels, created_tags, depth=0):
     return labels
 
 
-def matched_labels(command):
-    return scan(command, [], set())
+def scan_script(code, labels, created_tags, language):
+    """Scan literal shell text and comma-separated argv, including spawn(program, [args])."""
+    # Preserve quoted text. Remove comments from both argv gaps and HTTP statements.
+    if language in SCRIPT_COMMENTS:
+        code = SCRIPT_COMMENTS[language].sub(lambda m: " " if m[1] else m[0], code)
+    argv = []
+    start = last = depth = 0
+    nexus_vars = set()
+
+    def flush_args():
+        if len(argv) > 1:
+            scan(shlex.join(argv), labels, created_tags)
+        elif argv:
+            scan(argv[0], labels, created_tags)
+        argv.clear()
+
+    def check_statement(statement):
+        host = NEXUS_HOST.search(statement)
+        if (host or nexus_vars) and HTTP_WRITE.search(statement):
+            if host or any(word in nexus_vars for word in re.findall(r"\w+", statement)):
+                if LABELS["nexus"] not in labels:
+                    labels.append(LABELS["nexus"])
+        if host or nexus_vars:
+            assignment = ASSIGNMENT.match(statement)
+            if assignment:
+                if host:
+                    nexus_vars.add(assignment[1])
+                else:
+                    nexus_vars.discard(assignment[1])
+        if nexus_publish(statement) or re.match(r"\s*(?:gh|git)\b", statement):
+            scan(statement, labels, created_tags)
+
+    for match in SCRIPT_TOKEN.finditer(code):
+        token = match[0]
+        if token[0] in "'\"`":
+            if argv:
+                # Keep argument positions for e.g. ["git", "push", cfg.remote, f"+{ref}"].
+                gap = code[last:match.start()].split(",")
+                if (len(gap) >= 2 and not gap[0].strip() and ARGV_PREFIX.fullmatch(gap[-1].strip())
+                        and all(ARGV_VARIABLE.fullmatch(arg.strip()) for arg in gap[1:-1])):
+                    argv.extend(["__arg__"] * (len(gap) - 2))
+                else:
+                    flush_args()
+            value = token[1:-1].replace(r'\"', '"').replace(r"\'", "'")
+            argv.append(value)
+            last = match.end()
+        elif token in "([{":
+            depth += 1
+        elif token in ")]}":
+            depth = max(0, depth - 1)
+        elif token == ";" or (token == "\n" and not depth):
+            flush_args()
+            check_statement(code[start:match.start()])
+            start = match.end()
+    flush_args()
+    check_statement(code[start:])
 
 
-def review_token(command):
-    base = " ".join(MARKER.sub(" ", CONTINUATION.sub(" ", command)).split())
-    return hashlib.sha256(base.encode("utf-8")).hexdigest()[:12]
+def review_token(commands, tool):
+    """Return the expected token and markers found outside URLs."""
+    markers = set()
+
+    def remove_marker(match):
+        if not match["token"]:
+            return match[0]
+        markers.add(match["token"].lower())
+        return ""
+
+    clean = [MARKER.sub(remove_marker, command).replace("\r\n", "\n").strip() for command in commands]
+    if tool == "ctx_batch":
+        # Preserve command boundaries even if a command contains newlines.
+        base = json.dumps(clean, ensure_ascii=False)
+    elif tool == "Bash":
+        base = CONTINUATION.sub(" ", clean[0])
+        # A marker immediately after ';' can consume the separator's following space.
+        if ";" in base:
+            base = BASH_SEPARATOR.sub(lambda m: "; " if m[0].startswith(";") else m[0], base)
+        base = " ".join(base.split())
+    else:
+        base = clean[0]
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()[:12], markers
 
 
 def command_text(tool_input):
@@ -235,17 +338,43 @@ def command_text(tool_input):
 
 
 def decide(event):
-    if event.get("tool_name") != "Bash":
+    name = event.get("tool_name") if isinstance(event, dict) else None
+    if not isinstance(name, str):
         return {}
-    command = command_text(event.get("tool_input"))
-    if not command:
+    data = event.get("tool_input")
+    tool = name.rsplit("__", 1)[-1]
+    language = ""
+    if name == "Bash":
+        commands = [command_text(data)]
+    elif not isinstance(data, dict):
         return {}
-    labels = matched_labels(command)
+    elif tool == "ctx_batch" and isinstance(data.get("commands"), list):
+        commands = [c.get("command") if isinstance(c, dict) else c for c in data["commands"]]
+    elif tool == "ctx_execute" and isinstance(data.get("language", ""), str):
+        commands = [data.get("code")]
+        language = program(data.get("language", "").strip())
+    else:
+        return {}
+    commands = [c for c in commands if isinstance(c, str) and c.strip() and not re.search(r"[\ud800-\udfff]", c)]
+    labels, created_tags = [], set()
+    for command in commands:
+        if language not in SCRIPT_COMMENTS:
+            scan(command, labels, created_tags)
+        if language not in SHELLS:
+            scan_script(command, labels, created_tags, language)
     if not labels:
         return {}
-    token = review_token(command)
-    if any(match.group(1).lower() == token for match in MARKER.finditer(command)):
+    token, markers = review_token(commands, tool)
+    if token in markers:
         return {}
+    if language in SCRIPT_COMMENTS:
+        comment = "#" if language in HASH_LANGUAGES else "//"
+        example = f"코드 첫 줄에 주석으로 표시합니다. 예시 `{comment} CODEX_PUBLISH_REVIEWED={token}`."
+    else:
+        example = (
+            f"PowerShell `$env:CODEX_PUBLISH_REVIEWED='{token}'; <같은 명령>`, "
+            f"bash `CODEX_PUBLISH_REVIEWED={token} <같은 명령>`."
+        )
     reason = (
         f"되돌리기 어려운 공개 작업({', '.join(labels)})이라 실행 전에 멈췄습니다. "
         "1) 사용자 승인이 이 대상과 범위를 직접 포함하는지 확인합니다. 승인이 없으면 실행하지 말고 "
@@ -253,8 +382,7 @@ def decide(event):
         "2) 공개될 내용(대상 저장소, 태그, 공개 범위, 본문)을 독립 검토합니다. "
         "가능하면 서브에이전트에게 맡기고, 아니면 점검표로 직접 확인합니다. "
         f"3) 검토를 마쳤으면 명령은 그대로 두고 앞에 CODEX_PUBLISH_REVIEWED={token} 표시를 붙여 다시 실행합니다. "
-        f"예: PowerShell `$env:CODEX_PUBLISH_REVIEWED='{token}'; <같은 명령>`, "
-        f"bash `CODEX_PUBLISH_REVIEWED={token} <같은 명령>`. 명령을 바꾸면 새 표시가 필요합니다."
+        f"{example} 코드나 배치의 명령·순서를 바꾸면 새 표시가 필요합니다."
     )
     return {
         "hookSpecificOutput": {
@@ -269,7 +397,7 @@ def main():
     raw = sys.stdin.buffer.read().decode("utf-8", errors="replace").strip()
     try:
         event = json.loads(raw) if raw else {}
-    except ValueError:
+    except (ValueError, RecursionError):
         event = {}
     if not isinstance(event, dict):
         event = {}

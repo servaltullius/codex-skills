@@ -21,7 +21,7 @@ python scripts\fetch-deps.py $bundle --check
 
 ## 2. Windows 프로필과 스킬 복원
 
-Windows 일반 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 격리 CLI와 WSL에는 이 파일을 설치하지 않는다.
+Windows 일반 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 격리 CLI와 WSL에는 이 파일을 설치하지 않는다. 두 환경 모두 [필수 검수](../templates/windows-team/skills/codex-team/SKILL.md#claude-opus-필수-검수) 시 Windows 일반 프로필의 스킬을 참조한다. 이전 설치에서 지침을 갱신할 때는 `--replace-guidance`가 보존하는 기존 팀 스킬도 대조한다. 격리 CLI의 쓰기·네트워크 제한은 그대로 적용된다.
 
 기존 PC처럼 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
 
@@ -109,3 +109,16 @@ git rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $next 'commit.txt')
 ```
 
 `snapshot`은 기준 환경의 명시된 구성 요소가 모두 있어야 한다. 이미 존재하는 백업 폴더는 덮어쓰지 않는다. 파일은 플랫폼별 `sha256.json`과 [저장소의 구성 요소 해시](../templates/components.json)를 모두 대조한다. 업데이트가 있었다면 변경된 출처와 파일을 확인한 뒤 저장소의 해시도 함께 갱신한다. `paths.json`과 별도 프로젝트 지침은 필요할 때 개인 보관소에 따로 저장한다. 새 백업은 별도 저장 장치에도 보관한다.
+
+## Rollout 감사
+
+저장소 루트에서 [읽기 전용 검사기](../scripts/audit_rollout.py)에 Desktop JSONL 경로를 전달한다. 아래 예시는 원인 불명 정지 조사와 동시성 수정 검토가 모두 필요한 경우다.
+
+```powershell
+python -B scripts/audit_rollout.py "$HOME/.codex/sessions/YYYY/MM/DD/rollout-파일명.jsonl" --require sol_deep --require astra_review
+```
+
+- 전체 대화의 합계를 보려면 경로만 준다. 한 회차만 확인하려면 `--turn <turn_id>`를 붙인다. `--require`를 쓰면 선택 범위에서 codex-team 전문 조회 명령과 지정 역할의 시작을 모두 확인해야 종료 코드 0을 반환한다. 미확인은 1, 입력 오류는 2다. 어떤 역할이 필요한지는 실제 과제와 지침으로 판단한다.
+- `skill.*.read`는 완료된 셸 명령에서 찾은 Get-Content 또는 cat 조회다. 일부만 요청한 명령은 `limited`, 명령 실패 등은 `unconfirmed`다. 출력이 잘렸거나 여러 명령 중 일부가 실패할 수 있어 실제 숙지 여부는 알 수 없다.
+- `request`는 분담 요청, `started`는 요청 ID와 일치하는 시작 이벤트다. 역할명이 보이지 않으면 모델과 추론 강도로 추정한 `profile`을 따로 표시한다. `consult.*.check`는 사전 점검, `attempt`는 consult.ps1 호출 시도다. 전송 성공이나 답변 반영 여부는 결과 기록에서 확인한다.
+- 동적 경로, 다른 도구, 암호화된 호출과 이벤트가 빠진 기록은 놓칠 수 있다. 진행 중인 파일의 마지막 줄이 불완전하면 `incomplete_tail`로 표시한다. 원문이나 자문 내용을 출력하지 않는다.

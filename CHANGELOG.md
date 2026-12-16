@@ -2,6 +2,13 @@
 
 ## 2026-12-16
 
+- [work](skills/work/SKILL.md)에 수정 전후 회귀 검사, 리팩터링 전 동작 고정, 성능 계측 검증, 중단 후 중복 실행 방지와 [스킬 행동 비교](skills/work/references/evaluation.md)를 추가했다. 복원 도구는 참고 문서 7개를 모두 확인한다.
+- Opus가 지적한 적용 전 비교 부족을 보완했다. 별도 프로젝트에서 Astra Medium에 스킬을 지정하지 않고 시험했다. 일반 후보의 성능 인수인계·예약 응답 누락은 각 3회 모두 완료·미완료·불명 상태를 구분했고, 계산·번역 각 3회는 호출하지 않았다. 구판도 예약 재전송 판단은 맞았다. 격리 템플릿은 같은 네 과제와 데이터 이관 중단을 각 1회, 일반 후보도 이관을 1회 확인했다. 두 템플릿 모두 Opus 재검수를 거쳤다. 이 비교는 읽기 전용이며 격리 프로필 권한이나 실제 서비스 변경은 시험하지 않았다.
+- 공유 작업 트리에서는 [Sol 워커](templates/windows-team/agents/sol_worker.toml)가 검사 전후 입력을 대조하고 메인이 통합 결과를 다시 검증한다. [체크포인트](skills/work/references/checkpoint.md)는 직접 지정한 정션·심볼릭 링크의 대상 변경을 감지하며 CP949 파이프에서도 JSON을 출력한다.
+- [Opus 필수 검수](templates/windows-team/skills/codex-team/SKILL.md#claude-opus-필수-검수)를 전역 동작 변경, 중대한 데이터 유실 위험, 핵심 설계 변경, 대규모 배포 직전, 같은 문제의 해결 시도 반복 실패에 적용한다.
+
+- Windows 일반·격리 CLI와 WSL에서 [work](skills/work/SKILL.md)를 공유한다. 검증 단위, 성능 비교 기준, 설치와 복구 순서를 프로젝트에 맞게 적용하고 [체크포인트 검사](skills/work/references/checkpoint.md)로 검증 후 바뀐 소스와 산출물을 확인한다.
+- [전역 지침](templates/AGENTS.md)과 [작업 분담 스킬](templates/windows-team/skills/codex-team/SKILL.md)에 원인 조사와 고위험 검토를 맡기는 시점을 명시했다. [rollout 감사](docs/recovery.md#rollout-감사)로 조회 명령과 에이전트 시작을 대조할 수 있다.
 - Windows 일반 프로필을 Astra Medium으로 설정하고 [작업 분담 스킬](templates/windows-team/skills/codex-team/SKILL.md)과 개인 에이전트 3개를 복원 대상에 추가했다. 중복된 파세오 스킬을 정리하고 외부 자문 사전 승인을 [별도 옵션](docs/recovery.md#2-windows-프로필과-스킬-복원)으로 분리했다.
 
 ## 2026-12-15
