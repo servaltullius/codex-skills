@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex 작업 분담"
+  short_description: "한도와 작업 난도에 맞춰 조사·구현·독립 검토 분담"
+  default_prompt: "$codex-team 작업을 분석하고 필요한 역할만 배정해 검증까지 진행해 줘."

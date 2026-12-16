@@ -94,6 +94,33 @@ class Install(unittest.TestCase):
             self.assertTrue((self.home / ".codex/AGENTS.md").is_symlink())
             self.assertTrue(os.access(self.home / ".local/bin/codex", os.X_OK))
 
+    @unittest.skipUnless(WINDOWS, "Windows personal agents and consultation")
+    def test_team(self):
+        home = self.home / ".codex"
+        handoff = self.home / ".agents/skills/paseo-handoff"
+        handoff.mkdir(parents=True)
+        (handoff / "SKILL.md").write_bytes(b"upstream")
+        self.run_cli("apply")
+        cfg = tomllib.loads((home / "config.toml").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["model_reasoning_effort"], "medium")
+        self.assertEqual(cfg["agents"]["default_subagent_model"], "gpt-6.2-sol")
+        self.assertEqual({Path(x["path"]).parent.name for x in cfg["skills"]["config"] if not x["enabled"]},
+                         {"paseo-advisor", "paseo-committee", "paseo-plugin"})
+        self.assertEqual((handoff / "SKILL.md").read_bytes(), b"upstream")
+        self.assertIn("allow_implicit_invocation: false", (handoff / "agents/openai.yaml").read_text())
+        for name, effort in (("sol_worker", "medium"), ("sol_deep", "xhigh"), ("astra_review", "high")):
+            agent = tomllib.loads((home / "agents" / (name + ".toml")).read_text(encoding="utf-8"))
+            self.assertEqual((agent["name"], agent["model_reasoning_effort"]), (name, effort))
+        self.assertTrue((home / "skills/codex-team/scripts/consult.ps1").is_file())
+        self.assertFalse((home / "auto-consult.txt").exists())
+        self.assertFalse((self.home / ".codex-cli/agents/sol_worker.toml").exists())
+        self.run_cli("apply", "--auto-consult")
+        self.assertEqual((home / "auto-consult.txt").read_bytes(), b"opus neon\n")
+        self.run_cli("check", "--auto-consult")
+        (handoff / "agents/openai.yaml").write_bytes(b"custom")
+        self.run_cli("apply")
+        self.assertEqual((handoff / "agents/openai.yaml").read_bytes(), b"custom")
+
     def test_preserve_local(self):
         home = self.home / ".codex"
         home.mkdir(parents=True)

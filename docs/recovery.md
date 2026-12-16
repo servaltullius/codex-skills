@@ -21,6 +21,14 @@ python scripts\fetch-deps.py $bundle --check
 
 ## 2. Windows 프로필과 스킬 복원
 
+Windows 일반 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 격리 CLI와 WSL에는 이 파일을 설치하지 않는다.
+
+기존 PC처럼 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
+
+- `--auto-consult`는 Windows 개인 프로필의 `~/.codex/auto-consult.txt`에 `opus neon`을 기록한다. 이후 작업에 필요한 코드·로그 발췌를 Claude Opus와 Gemini Neon에 매번 확인 없이 보낼 수 있다. 사전 승인을 해제하려면 파일 내용을 `off`로 바꾼다. 기존 파일은 설치기가 덮어쓰지 않는다.
+- PowerShell 7.3 이상에서 Claude Code와 Antigravity CLI를 각각 설치하고 로그인한다. `& "$HOME/.codex/skills/codex-team/scripts/consult.ps1" -Advisor opus -Check`로 실행 파일과 AutoConsult를 확인한다. Neon은 `-Advisor neon`으로 바꾼다. 로그인 정보는 저장소에 포함되지 않는다.
+- Windows Codex에서 `paseo-advisor`, `paseo-committee`, `paseo-plugin`을 비활성화한다. `paseo`와 `paseo-help`는 유지한다. 파세오 설치 후 복원 명령을 다시 실행하면 `$paseo-handoff`를 수동 호출로 설정한다. 기존 `agents/openai.yaml`이 있으면 [정책](../templates/windows-team/handoff.yaml)을 대조한다.
+
 ```powershell
 $options = @('--bundle', $bundle, '--mo2-root', $mo2)
 .\scripts\install-windows.ps1 plan @options

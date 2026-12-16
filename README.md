@@ -12,7 +12,9 @@
 
 ## 작업 기본값
 
-새 프로필은 GPT-6.3 Astra의 `high`를 쓴다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+새 Windows 일반 프로필은 GPT-6.3 Astra Medium을 쓴다. WSL과 격리 CLI는 High를 유지한다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+
+Windows 앱과 일반 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
 
 일반 [전역 지침](templates/AGENTS.md)은 목표와 제약을 유지하고, 막힌 도구를 복구하거나 대체하면서 요청 범위의 구현·검증·정리까지 이어 가도록 한다. [격리 CLI](templates/AGENTS.isolated.md)는 별도 쓰기 경계를 유지한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 

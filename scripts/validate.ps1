@@ -9,7 +9,7 @@ try {
     if (Test-Path -LiteralPath $validator) {
         & python.exe -c "import importlib.util; exit(0 if importlib.util.find_spec('yaml') else 1)"
         if (!$LASTEXITCODE) {
-            foreach ($skill in Get-ChildItem -LiteralPath 'skills' -Directory) {
+            foreach ($skill in Get-ChildItem -LiteralPath 'skills','templates/windows-team/skills' -Directory) {
                 & python.exe -B -X utf8 $validator $skill.FullName
                 if ($LASTEXITCODE) { throw "Skill failed: $($skill.Name)" }
             }

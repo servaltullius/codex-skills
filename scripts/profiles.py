@@ -71,10 +71,12 @@ def build(name, args, wh, mo2, missing, ready):
         if args.match_access:
             result.update(approval_policy="never", approvals_reviewer="user",
                           sandbox_mode="danger-full-access")
+        disabled = [wh / ".agents/skills" / name / "SKILL.md"
+                    for name in ("paseo-advisor", "paseo-committee", "paseo-plugin")]
         if args.full:
             result.update(template("plugins"))
-            result["skills"] = {"config": [{"path": str(wh / ".codex/skills/karpathy-guidelines/SKILL.md"),
-                                            "enabled": False}]}
+            disabled.append(wh / ".codex/skills/karpathy-guidelines/SKILL.md")
+        result["skills"] = {"config": [{"path": str(path), "enabled": False} for path in disabled]}
     if args.full:
         if not mo2:
             missing("MO2 root (--mo2-root on Windows)")

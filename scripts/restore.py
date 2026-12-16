@@ -136,6 +136,19 @@ class Restore:
             if content(agents).strip() != text.strip():
                 self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
 
+    def windows_team(self):
+        source = TEMPLATES / "windows-team"
+        dest = self.home / ".codex"
+        for rel in ("agents/sol_worker.toml", "agents/sol_deep.toml", "agents/astra_review.toml",
+                    "skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
+                    "skills/codex-team/scripts/consult.ps1"):
+            self.file(dest / rel, (source / rel).read_bytes())
+        if self.args.auto_consult:
+            self.file(dest / "auto-consult.txt", b"opus neon\n")
+        handoff = self.home / ".agents/skills/paseo-handoff"
+        if (handoff / "SKILL.md").is_file():
+            self.file(handoff / "agents/openai.yaml", (source / "handoff.yaml").read_bytes())
+
     def plan(self):
         if not self.saved.resolve().is_relative_to(self.home):
             raise ValueError("Backup path must stay inside the destination home.")
@@ -169,6 +182,7 @@ class Restore:
             build_root = Path(build_root)
         self.profile(extras.SIDE, self.home / ".codex", mo2, build_root)
         if WINDOWS:
+            self.windows_team()
             self.profile("isolated", self.home / ".codex-cli", None)
             launcher = self.home / ".codex-cli-bin/codex-cli.cmd"
             if not launcher.is_file():
@@ -245,13 +259,15 @@ def main():
     parser.add_argument("--mo2-root", help="Windows MO2 directory")
     parser.add_argument("--test-profile", help="optional MO2 test profile hint")
     parser.add_argument("--model", help="model available on your account")
+    parser.add_argument("--auto-consult", action="store_true",
+                        help="Windows: preapprove task excerpts for Claude Opus and Gemini Neon consultation")
     parser.add_argument("--replace-guidance", action="store_true", help="back up and replace existing AGENTS.md")
     parser.add_argument("--repair-links", action="store_true", help="move aside only dangling managed links")
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
     args = parser.parse_args()
-    if args.match_access and not WINDOWS:
-        parser.error("--match-access is Windows only.")
+    if (args.match_access or args.auto_consult) and not WINDOWS:
+        parser.error("--match-access and --auto-consult are Windows only.")
     if args.bundle:
         args.bundle = args.bundle.resolve() / extras.SIDE
         if args.bundle.is_relative_to(ROOT):
