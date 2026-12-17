@@ -19,13 +19,13 @@
 
 ## MCP와 앱
 
-| 이름 | Windows 앱과 일반 CLI | WSL |
+| 이름 | Windows 앱과 CLI | WSL |
 | --- | --- | --- |
-| `openaiDeveloperDocs` | HTTPS, 격리 CLI에도 등록 | 기본 등록 없음 |
+| `openaiDeveloperDocs` | HTTPS | 기본 등록 없음 |
 | `housecarl` | 사용자 로컬 서버 | 같은 Windows 서버, `--contentRoot`와 작업 폴더 지정 |
 | `ghidra` | Windows 실행 파일 | 같은 실행 파일을 WSL 경로로 호출 |
 | `ghidra-se`, `ghidra-ae17` | Windows 루프백 8091, 8092 | Windows Python과 로컬 중계 스크립트를 사용 |
 | `devbench-se` | MO2의 브리지를 `--game se`로 호출 | 같은 파일의 WSL 마운트 경로 |
 | `node_repl` | 앱이 만든 런타임과 파이프 | 복원 대상에서 제외 |
 
-격리 CLI는 문서 MCP만 등록한다. [앱 플러그인 선택](../templates/plugins.toml)은 앱 설치와 계정에서 제공하는 기능에 따라 달라진다. 앱 실행 후 Computer Use와 문서 도구를 확인한다. 프로젝트별 신뢰 설정, 인증, 앱별 접근 허용은 새 기기에서 직접 결정한다.
+[앱 플러그인 선택](../templates/plugins.toml)은 앱 설치와 계정에서 제공하는 기능에 따라 달라진다. 앱 실행 후 Computer Use와 문서 도구를 확인한다. 프로젝트별 신뢰 설정, 인증, 앱별 접근 허용은 새 기기에서 직접 결정한다.

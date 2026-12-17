@@ -5,7 +5,6 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,29 +18,6 @@ WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",
               "references/lifecycle.md", "references/operations.md",
               "references/performance.md", "references/refactoring.md",
               "references/verification.md", "scripts/checkpoint.py")
-
-
-def isolated_launcher():
-    # Resolve these in the installer. cmd.exe can lose very long PATH values.
-    node = shutil.which("node.exe")
-    shim = shutil.which("codex.cmd")
-    candidates = [Path(os.environ["APPDATA"]) / "npm"]
-    if shim:
-        candidates.insert(0, Path(shim).parent)
-    paths = [d / "node_modules/@openai/codex/bin/codex.js" for d in candidates]
-    js = next((p for p in paths if p.is_file()), None)
-    if not node or not js:
-        raise ValueError("Install Windows Node.js and npm install -g @openai/codex first.")
-    if any(c in node + str(js) for c in ('%', '"', '\n', '\r')):
-        raise ValueError("Unsupported character in Node or Codex path.")
-    def portable(filename):
-        for variable in ("APPDATA", "LOCALAPPDATA", "ProgramFiles", "USERPROFILE"):
-            folder = os.environ.get(variable)
-            if folder and Path(filename).is_relative_to(folder):
-                return f"%{variable}%\\" + str(Path(filename).relative_to(folder))
-        return str(filename)
-    text = content(TEMPLATES / "codex-cli.cmd").replace("@NODE@", portable(node)).replace("@CODEX_JS@", portable(js))
-    return text.replace("\n", "\r\n").encode("utf-8")
 
 
 def exists(path):
@@ -123,24 +99,24 @@ class Restore:
             self.repairs[path] = os.readlink(path)
         self.links[path] = target
 
-    def profile(self, name, home, mo2, build_root=None):
+    def profile(self, mo2, build_root):
+        home = self.home / ".codex"
         cfg = home / "config.toml"
         original = content(cfg)
-        target = build(name, self.args, self.wh, mo2, self.missing, self.ready)
-        if name == "windows" and not original.strip() and not self.args.match_access:
+        target = build(extras.SIDE, self.args, self.wh, mo2, self.missing, self.ready)
+        if WINDOWS and not original.strip() and not self.args.match_access:
             target.update(approval_policy="on-request", sandbox_mode="workspace-write")
         candidate = merge(original, target, self.missing)
         if candidate != original:
             self.file(cfg, candidate.encode("utf-8"), update=True)
         agents = home / "AGENTS.md"
-        if name == "wsl":
+        if not WINDOWS:
             self.link(agents, self.wh / ".codex/AGENTS.md")
         else:
-            src = TEMPLATES / ("AGENTS.isolated.md" if name == "isolated" else "AGENTS.md")
-            text = content(src)
-            if name == "windows" and mo2:
+            text = (TEMPLATES / "AGENTS.md").read_text(encoding="utf-8-sig")
+            if mo2:
                 text = text.replace("공유 환경에서 MO2·게임", chr(96) + str(mo2) + chr(96) + "에서 MO2·게임")
-            if name == "windows" and build_root:
+            if build_root:
                 text = text.replace("공용 빌드 폴더에 프로젝트별로", f"`{build_root}\\<프로젝트>`에")
             if content(agents).strip() != text.strip():
                 self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
@@ -189,16 +165,12 @@ class Restore:
             ):
                 raise ValueError("Use an absolute Windows folder for skyrim_build_root.")
             build_root = Path(build_root)
-        self.profile(extras.SIDE, self.home / ".codex", mo2, build_root)
+        self.profile(mo2, build_root)
         if WINDOWS:
             self.windows_team()
-            self.profile("isolated", self.home / ".codex-cli", None)
-            launcher = self.home / ".codex-cli-bin/codex-cli.cmd"
-            if not launcher.is_file():
-                self.file(launcher, isolated_launcher())
         else:
             self.file(self.home / ".local/bin/codex", (TEMPLATES / "codex-wsl").read_bytes(), executable=True)
-        for folder in [skills, self.home / ".codex/skills", self.home / ".codex-cli/skills"]:
+        for folder in [skills, self.home / ".codex/skills"]:
             if folder.is_dir():
                 for p in folder.iterdir():
                     if extras.linked(p) and not p.exists() and p not in self.links:

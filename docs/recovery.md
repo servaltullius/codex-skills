@@ -4,7 +4,7 @@
 
 ## 1. Windows에서 준비
 
-Windows용 Codex 앱, Git, Python 3.13, Node.js 22와 npm, uv, 7-Zip을 설치한다. 기본 설치는 Python 3.11 이상으로도 된다. 일반 CLI는 `npm.cmd install -g @openai/codex@0.177.1`로 준비한다. 복제한 폴더에서 실행한다. 아래 변수를 현재 PC에 맞춘다.
+Windows용 Codex 앱, Git, Python 3.13, Node.js 22와 npm, uv, 7-Zip을 설치한다. 기본 설치는 Python 3.11 이상으로도 된다. Windows CLI는 `npm.cmd install -g @openai/codex@0.177.1`로 준비한다. 복제한 폴더에서 실행한다. 아래 변수를 현재 PC에 맞춘다.
 
 ```powershell
 $bundle = Join-Path $HOME 'CodexRecovery\restore'
@@ -21,7 +21,7 @@ python scripts\fetch-deps.py $bundle --check
 
 ## 2. Windows 프로필과 스킬 복원
 
-Windows 일반 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 격리 CLI와 WSL에는 이 파일을 설치하지 않는다. 두 환경 모두 [필수 검수](../templates/windows-team/skills/codex-team/SKILL.md#claude-opus-필수-검수) 시 Windows 일반 프로필의 스킬을 참조한다. 이전 설치에서 지침을 갱신할 때는 `--replace-guidance`가 보존하는 기존 팀 스킬도 대조한다. 격리 CLI의 쓰기·네트워크 제한은 그대로 적용된다.
+Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. WSL은 이 파일들을 따로 설치하지 않고 [필수 검수](../templates/windows-team/skills/codex-team/SKILL.md#claude-opus-필수-검수) 시 Windows 프로필의 스킬을 참조한다. 이전 설치에서 지침을 갱신할 때는 `--replace-guidance`가 보존하는 기존 팀 스킬도 대조한다.
 
 기존 PC처럼 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
 
@@ -34,15 +34,16 @@ $options = @('--bundle', $bundle, '--mo2-root', $mo2)
 .\scripts\install-windows.ps1 plan @options
 .\scripts\install-windows.ps1 apply @options
 .\scripts\install-windows.ps1 check --bundle $bundle
-& "$HOME\.codex-cli-bin\codex-cli.cmd" --version
+Get-Command codex -All
+codex --version
 ```
 
+- `Get-Command`의 첫 경로가 Windows npm으로 설치한 실행기를 가리키는지 확인한다. 설치기는 기존 PATH를 바꾸거나 다른 프로필을 삭제하지 않는다.
 - `--bundle`은 `--full`을 포함한다. 기본 Windows 설정에 외부 스킬, 플러그인 선택, 로컬 MCP를 추가한다. 계정과 설치 경로별로 앱이 생성하는 `node_repl`, 알림 실행 파일, 임시 파이프와 신뢰 해시는 새 앱에서 다시 만든다. 앱과 CLI의 로그인 상태는 직접 확인한다.
 - `--test-profile`은 확인한 시험 프로필 이름을 저장한다. 자동으로 선택하거나 실행하지 않는다. `%USERPROFILE%\.codex-skills\paths.json`의 선택 항목은 [예시](../templates/paths.example.json)를 참고한다. 기존 백업의 `before\paths.json`이 있으면 경로를 대조하고 필요한 항목만 옮긴다. 기존 루트를 변경할 때는 양쪽 MCP 경로도 함께 검토한다.
-- Windows의 이전 권한 설정까지 의도적으로 재현할 때에만 **최초 설치 전에** `$options += '--match-access'`를 실행한다. Windows 앱과 일반 CLI에서 `danger-full-access`, `approval_policy = "never"`가 적용되므로 파일 접근 제한과 승인 확인이 사라진다. 격리 CLI에는 적용되지 않는다. 이미 설정한 값이 있으면 보존한다.
-- 격리 CLI는 `%USERPROFILE%\.codex-cli-bin\codex-cli.cmd`를 사용한다. 이 디렉터리를 사용자 PATH 뒤에 추가하면 `codex-cli`로 호출할 수 있다. 일반 `codex`는 npm 설치본으로 유지한다. 격리 CLI의 `CODEX_HOME`은 그 프로세스에만 설정된다.
+- Windows의 이전 권한 설정까지 의도적으로 재현할 때에만 **최초 설치 전에** `$options += '--match-access'`를 실행한다. Windows 앱과 CLI에서 `danger-full-access`, `approval_policy = "never"`가 적용되므로 파일 접근 제한과 승인 확인이 사라진다. 이미 설정한 값이 있으면 보존한다.
 
-`%USERPROFILE%\.codex-skills\paths.json`의 `skyrim_build_root`에 공용 빌드 폴더의 Windows 절대 경로를 넣으면 Windows와 WSL의 공용 지침에 프로젝트별 경로가 들어간다. 비워 두면 공용 폴더를 찾도록 안내한다. 설치기가 빌드 폴더를 만들거나 기존 파일을 이동하지 않는다. 기존 지침을 갱신할 때는 개인 설정 차이를 확인하고 `plan --replace-guidance`로 범위를 확인한 뒤 `apply --replace-guidance`를 쓴다. 두 Windows 지침이 함께 교체될 수 있다.
+`%USERPROFILE%\.codex-skills\paths.json`의 `skyrim_build_root`에 공용 빌드 폴더의 Windows 절대 경로를 넣으면 Windows와 WSL의 공용 지침에 프로젝트별 경로가 들어간다. 비워 두면 공용 폴더를 찾도록 안내한다. 설치기가 빌드 폴더를 만들거나 기존 파일을 이동하지 않는다. 기존 지침을 갱신할 때는 개인 설정 차이를 확인하고 `plan --replace-guidance`로 범위를 확인한 뒤 `apply --replace-guidance`를 쓴다. Windows 지침을 교체하면 해당 파일을 링크한 WSL에도 변경이 반영된다.
 
 ## 3. WSL 복원
 
@@ -67,7 +68,6 @@ codex --version
 ```powershell
 .\scripts\validate.ps1 -WithWsl -Live
 codex mcp list
-& "$HOME\.codex-cli-bin\codex-cli.cmd" mcp list
 wsl.exe --exec bash -lc 'codex mcp list'
 powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Paths
 powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Status

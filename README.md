@@ -1,22 +1,21 @@
 # Codex Skills · Windows + WSL
 
-한 번 복제한 저장소에서 Windows와 WSL이 같은 스킬을 읽는다. 한국어 전역 지침과 세 가지 Codex 설정, Skyrim SE 검증 절차를 함께 관리한다.
+한 번 복제한 저장소에서 Windows와 WSL이 같은 스킬을 읽는다. 한국어 전역 지침과 두 환경의 Codex 설정, Skyrim SE 검증 절차를 함께 관리한다.
 
 | 환경 | 설정 위치 | 공유 방식 |
 | --- | --- | --- |
-| Windows 앱과 일반 CLI | `%USERPROFILE%\.codex` | `.agents\skills`에 디렉터리 정션을 만든다. |
-| Windows 격리 CLI | `%USERPROFILE%\.codex-cli` | 별도 설정과 쓰기 범위를 사용한다. 사용자 스킬은 공유한다. |
+| Windows 앱과 CLI | `%USERPROFILE%\.codex` | `.agents\skills`에 디렉터리 정션을 만든다. |
 | WSL 네이티브 CLI | `~/.codex` | 자체 설정을 유지하고 Windows의 전역 지침과 스킬에 심볼릭 링크를 건다. |
 
 [전체 복원 순서](docs/recovery.md) · [버전과 외부 의존성](docs/dependencies.md) · [변경 기록](CHANGELOG.md)
 
 ## 작업 기본값
 
-새 Windows 일반 프로필은 GPT-6.3 Astra Medium을 쓴다. WSL과 격리 CLI는 High를 유지한다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+새 프로필은 Windows에서 GPT-6.3 Astra Medium을, WSL에서 GPT-6.3 Astra High를 쓴다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
 
-Windows 앱과 일반 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
+Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
 
-일반 [전역 지침](templates/AGENTS.md)은 목표와 제약을 유지하고, 막힌 도구를 복구하거나 대체하면서 요청 범위의 구현·검증·정리까지 이어 가도록 한다. [격리 CLI](templates/AGENTS.isolated.md)는 별도 쓰기 경계를 유지한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
+[전역 지침](templates/AGENTS.md)은 목표와 제약을 유지하고, 막힌 도구를 복구하거나 대체하면서 요청 범위의 구현·검증·정리까지 이어 가도록 한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
 ### 프로젝트를 이어서 작업할 때
 
@@ -32,7 +31,7 @@ Windows 앱과 일반 CLI에는 [codex-team](templates/windows-team/skills/codex
 
 ## 처음 설치할 때
 
-Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows의 일반 CLI와 WSL의 Linux CLI는 각 환경에서 따로 설치한다. 검증한 CLI는 `0.177.1`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.
+Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows와 WSL에서 각각 해당 환경의 npm으로 CLI를 설치한다. 검증한 CLI는 `0.177.1`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.
 
 Windows PowerShell에서 다음을 실행한다. 예시 경로는 옮겨도 된다. WSL에서도 읽을 수 있는 Windows 로컬 드라이브에 복제한다.
 

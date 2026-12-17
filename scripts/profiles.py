@@ -65,8 +65,6 @@ def build(name, args, wh, mo2, missing, ready):
     result = template(name)
     if args.model:
         result["model"] = args.model
-    if name == "isolated":
-        return result
     if name == "windows":
         if args.match_access:
             result.update(approval_policy="never", approvals_reviewer="user",

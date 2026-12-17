@@ -90,7 +90,9 @@ class Install(unittest.TestCase):
         if WINDOWS:
             self.assertEqual(config["sandbox_mode"], "workspace-write")
             self.assertEqual(config["approval_policy"], "on-request")
-            self.assertTrue((self.home / ".codex-cli-bin/codex-cli.cmd").is_file())
+            self.assertEqual({p.name for p in self.home.iterdir()}, {".codex", ".agents"})
+            self.assertEqual((self.home / ".codex/AGENTS.md").read_bytes(),
+                             (ROOT / "templates/AGENTS.md").read_bytes())
         else:
             self.assertTrue((self.home / ".codex/AGENTS.md").is_symlink())
             self.assertTrue(os.access(self.home / ".local/bin/codex", os.X_OK))
@@ -114,7 +116,8 @@ class Install(unittest.TestCase):
             self.assertEqual((agent["name"], agent["model_reasoning_effort"]), (name, effort))
         self.assertTrue((home / "skills/codex-team/scripts/consult.ps1").is_file())
         self.assertFalse((home / "auto-consult.txt").exists())
-        self.assertFalse((self.home / ".codex-cli/agents/sol_worker.toml").exists())
+        self.assertEqual((home / "skills/codex-team/SKILL.md").read_bytes(),
+                         (ROOT / "templates/windows-team/skills/codex-team/SKILL.md").read_bytes())
         self.run_cli("apply", "--auto-consult")
         self.assertEqual((home / "auto-consult.txt").read_bytes(), b"opus neon\n")
         self.run_cli("check", "--auto-consult")
@@ -149,7 +152,9 @@ class Install(unittest.TestCase):
         self.assertEqual(agents.read_bytes(), b"local")
         self.run_cli("apply", "--replace-guidance")
         self.assertIn(str(root / "<프로젝트>"), agents.read_text(encoding="utf-8"))
-        self.assertNotIn(str(root), (self.home / ".codex-cli/AGENTS.md").read_text(encoding="utf-8"))
+        backups = list((self.home / ".codex-skills/backups").rglob("AGENTS.md"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_bytes(), b"local")
         self.assertFalse(root.exists())
         self.run_cli("check", "--replace-guidance")
 
