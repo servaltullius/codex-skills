@@ -15,6 +15,8 @@
 
 Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
 
+복합 작업에서 메인은 착수, 중간 결과·방향 전환, 최종 보고 전에 같은 Claude Opus 5.5 High 세션으로 전체 요구를 다시 검수한다. [별도 승인](docs/recovery.md#2-windows-프로필과-스킬-복원)을 받은 감독 세션은 프로젝트에서 원자료를 직접 탐색하고 테스트와 맡은 파일의 수정을 수행할 수 있다. 호출 시점은 Codex 지침이 정하며 상주 프로세스를 설치하지 않는다.
+
 [전역 지침](templates/AGENTS.md)은 목표와 제약을 유지하고, 막힌 도구를 복구하거나 대체하면서 요청 범위의 구현·검증·정리까지 이어 가도록 한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
 ### 프로젝트를 이어서 작업할 때
