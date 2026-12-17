@@ -48,3 +48,43 @@ const audit = require(process.argv[1]);
         output = subprocess.check_output(["node", "-e", script, str(SCRIPTS / "audit.cjs")],
                                          encoding="utf8")
         self.assertEqual(json.loads(output), ["Use a local test fixture."] * 3)
+
+    @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_paste_layout_rejects_silent_visual_loss(self):
+        script = """
+const { checkPaste } = require(process.argv[1]);
+const { rejects } = require("node:assert/strict");
+const boxes = {
+  title: [0, 12, 240], a: [0, 80, 50], b: [70, 80, 50],
+  x: [50, 130, 100], y: [50, 155, 25]
+};
+const page = {
+  url: () => "about:blank", evaluate: () => 600,
+  locator: key => ({
+    isVisible: () => Boolean(boxes[key]),
+    boundingBox: () => {
+      const [x, y, width] = boxes[key];
+      return { x, y, width, height: 18 };
+    }
+  })
+};
+const check = () => checkPaste(page, {
+  cover: "title", rows: [["a", "b"]], bars: [["x", 4], ["y", 1]]
+});
+(async () => {
+  await check();
+  for (const [key, defect, error] of [
+    ["title", null, /hidden/], ["title", [0, 610, 240], /first screen/],
+    ["b", [0, 105, 50], /horizontal row/], ["y", [50, 155, 100], /ratio/],
+    ["x", [55, 130, 100], /origin/]
+  ]) {
+    const original = boxes[key];
+    boxes[key] = defect;
+    await rejects(check, error);
+    boxes[key] = original;
+  }
+  page.url = () => "https://example.com/";
+  await rejects(check, /local test fixture/);
+})().catch(err => { console.error(err); process.exitCode = 1; });
+"""
+        subprocess.run(["node", "-e", script, str(SCRIPTS / "audit.cjs")], check=True)
