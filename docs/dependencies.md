@@ -29,3 +29,22 @@
 | `node_repl` | 앱이 만든 런타임과 파이프 | 복원 대상에서 제외 |
 
 [앱 플러그인 선택](../templates/plugins.toml)은 앱 설치와 계정에서 제공하는 기능에 따라 달라진다. 앱 실행 후 Computer Use와 문서 도구를 확인한다. 프로젝트별 신뢰 설정, 인증, 앱별 접근 허용은 새 기기에서 직접 결정한다.
+
+## 디자인 검사 도구
+
+2026-12-18에 확인한 선택 구성이다. 저장소의 배색·대비 계산에는 Python 표준 라이브러리만 필요하다. 아래 도구는 복원기가 자동으로 설치하지 않는다. 각 OS에서 Node.js 20 이상과 npm을 준비하고, 전용 폴더에 설치한다. PowerShell에서 npm 스크립트 실행이 제한된 경우 `npm.cmd`를 쓴다.
+
+```text
+npm install --prefix "$HOME/.codex-skills/design-tools" --ignore-scripts --save-exact @google/design.md@0.5.0 korean-report-skills@1.20.1 axe-core@4.11.1
+```
+
+- [Google DESIGN.md](https://github.com/google-labs-code/design.md)는 같은 형식의 명세에 사용한다. 기존 프로젝트의 명세를 자동으로 변환하지 않는다.
+- [Korean Report Skills](https://github.com/JangHyun-bin/korean-report-skills)의 문체 검사에서는 `kiwipiepy`를 사용한다. Windows는 Python 3.13과 기존 0.21.0, WSL은 전용 가상 환경의 0.24.0에서 확인했다. `uv`가 있는 WSL에서는 아래처럼 준비할 수 있다. 일반 문서에서 전용 표시가 없는 문장은 검사를 통과해도 수동으로 확인한다.
+- [axe-core](https://github.com/dequelabs/axe-core)는 프로젝트의 Playwright 테스트에서 별도 로컬 페이지를 검사할 때 쓴다. 브라우저와 Playwright는 이 명령에 포함되지 않는다. 실제 동작과 명암, 화면 잘림은 렌더링 후 확인한다.
+
+```bash
+uv venv "$HOME/.codex-skills/design-tools/.venv"
+uv pip install --python "$HOME/.codex-skills/design-tools/.venv/bin/python" kiwipiepy==0.24.0
+```
+
+[실행 예시와 결과 해석](../skills/design-direction/references/system.md#선택-검사-도구)을 참고한다. npm의 설치 폴더와 잠금 파일은 사용자 환경에 남는다. 이 구성은 Figma 연결이나 외부 파일 생성을 요구하지 않는다.

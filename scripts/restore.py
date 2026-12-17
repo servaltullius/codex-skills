@@ -14,6 +14,8 @@ from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
 
 ROOT = TEMPLATES.parent
 OWN = ("design-direction", "evidence-debug", "interview-me", "nexus-api", "skyrim-devbench", "work")
+DESIGN_FILES = ("references/interfaces.md", "references/publications.md", "references/system.md",
+                "scripts/palettes.py", "scripts/contrast.py", "scripts/audit.cjs")
 WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",
               "references/lifecycle.md", "references/operations.md",
               "references/performance.md", "references/refactoring.md",
@@ -82,6 +84,8 @@ class Restore:
         required = [target] if target.name == "AGENTS.md" else [target / "SKILL.md"]
         if target == ROOT / "skills/work":
             required.extend(target / name for name in WORK_FILES)
+        if target == ROOT / "skills/design-direction":
+            required.extend(target / name for name in DESIGN_FILES)
         missing = [source for source in required if not self.ready(source)]
         if missing:
             for source in missing:

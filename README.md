@@ -29,6 +29,12 @@ Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/S
 
 현황은 한 곳에서 갱신한다. 예를 들어 가져오기 단계를 마치고 내보내기로 넘어가면 기존 일지와 링크를 그대로 두고, 현황에서 내보내기 기록을 연결한다. 다음에 내보내기를 고치면 그 기록을 갱신한다. 실패한 접근은 관측 근거와 다시 시도할 조건을 함께 남긴다. 파일명과 폴더는 각 프로젝트의 기존 관례를 따른다.
 
+### 디자인을 만들거나 검토할 때
+
+[design-direction](skills/design-direction/SKILL.md)은 화면에서 먼저 보여야 할 정보, 실제 크기의 가독성, 한글 인쇄 결과를 매체별로 확인한다. 확정된 시안은 그대로 따르고 문구나 기능만 수정할 때는 기존 디자인을 보존한다. Figma 시안을 구현하거나 편집 가능한 Figma 파일이 필요한 경우에 해당 전문 도구를 연결한다.
+
+[프로젝트 디자인 기준](skills/design-direction/references/system.md)은 기존 컴포넌트와 토큰의 출처를 확인하고, 새 명세가 필요할 때의 예시와 검증 방법을 설명한다. [선택 도구 준비](docs/dependencies.md#디자인-검사-도구)는 각 환경에서 따로 한다.
+
 ## 처음 설치할 때
 
 Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows와 WSL에서 각각 해당 환경의 npm으로 CLI를 설치한다. 검증한 CLI는 `0.177.1`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.

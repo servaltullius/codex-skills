@@ -205,19 +205,26 @@ class Install(unittest.TestCase):
         self.assertIn("0 files, 0 links", self.run_cli("apply"))
 
     def test_incomplete_work_link(self):
+        self.check_incomplete_link("work")
+
+    def test_incomplete_design_link(self):
+        self.check_incomplete_link("design-direction")
+
+    def check_incomplete_link(self, skill):
         from types import SimpleNamespace
         from unittest.mock import patch
         import restore
-        source = self.base / "skills/work"
-        shutil.copytree(ROOT / "skills/work", source)
-        link = self.home / ".agents/skills/work"
+        source = self.base / "skills" / skill
+        shutil.copytree(ROOT / "skills" / skill, source)
+        link = self.home / ".agents/skills" / skill
         link.parent.mkdir(parents=True)
         restore.create_link(link, source)
         with patch.object(restore, "ROOT", self.base):
             task = restore.Restore(SimpleNamespace(home=self.home, windows_home=self.base))
             task.link(link, source)
             self.assertFalse(task.gaps)
-            for file in [source / "SKILL.md", source / "scripts/checkpoint.py",
+            for file in [source / "SKILL.md", *sorted((source / "scripts").glob("*.py")),
+                         *sorted((source / "scripts").glob("*.cjs")),
                          *sorted((source / "references").glob("*.md"))]:
                 with self.subTest(file=file.name):
                     original = file.read_bytes()
