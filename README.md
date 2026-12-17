@@ -15,7 +15,7 @@
 
 Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
 
-복합 작업에서 메인은 착수, 중간 결과·방향 전환, 최종 보고 전에 같은 Claude Opus 5.5 High 세션으로 전체 요구를 다시 검수한다. [별도 승인](docs/recovery.md#2-windows-프로필과-스킬-복원)을 받은 감독 세션은 프로젝트에서 원자료를 직접 탐색하고 테스트와 맡은 파일의 수정을 수행할 수 있다. 호출 시점은 Codex 지침이 정하며 상주 프로세스를 설치하지 않는다.
+복합 작업에서 메인은 착수, 중간 결과·방향 전환, 최종 보고 전에 같은 Claude Opus 5.5 XHigh 세션으로 전체 요구를 다시 검수한다. 일회성 Opus 자문에도 XHigh를 기본으로 쓴다. [별도 승인](docs/recovery.md#2-windows-프로필과-스킬-복원)을 받은 감독 세션은 프로젝트에서 원자료를 직접 탐색하고 테스트와 맡은 파일의 수정을 수행할 수 있다. 호출 시점은 Codex 지침이 정하며 상주 프로세스를 설치하지 않는다.
 
 “프로젝트 현황 파악 및 분석”처럼 짧게 요청해도 작업 기록과 코드, 시험 결과를 대조해 완료 범위나 남은 일을 판단할 때는 메인이 [Opus 감독](templates/windows-team/skills/codex-team/SKILL.md#작업-전체에-대한-opus-감독)을 시작한다. 감독을 따로 요청할 필요가 없다. 현재 버전이나 함수 위치만 확인할 때, 단독 작업이나 외부 전송 금지를 지정했을 때는 일반 감독을 호출하지 않는다.
 

@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('opus','neon')][string]$Advisor,
-    [ValidateSet('medium','high')][string]$Effort='medium',
+    [ValidateSet('medium','high','xhigh')][string]$Effort,
     [switch]$Approved,
     [switch]$Check,
     [Parameter(ValueFromPipeline)][string]$Brief,
@@ -17,7 +17,12 @@ begin {
     if (!$Stage -and ($PSBoundParameters.ContainsKey('ReviewId') -or $PSBoundParameters.ContainsKey('ProjectRoot'))) {
         throw '-ProjectRoot와 -ReviewId는 단계별 감독에만 사용합니다.'
     }
-    if ($Stage -and !$PSBoundParameters.ContainsKey('Effort')) { $Effort='high' }
+    if (!$PSBoundParameters.ContainsKey('Effort')) {
+        $Effort=if ($Advisor -eq 'opus') { 'xhigh' } else { 'medium' }
+    } else {
+        $Effort=$Effort.ToLowerInvariant()
+    }
+    if ($Advisor -eq 'neon' -and $Effort -eq 'xhigh') { throw 'xhigh는 Opus 전용입니다.' }
 }
 process { $lines.Add($Brief) }
 end {

@@ -45,7 +45,7 @@ $brief | & $tool -Advisor opus -ProjectRoot $root -Stage progress -ReviewId $rev
 $brief | & $tool -Advisor opus -ProjectRoot $root -Stage final -ReviewId $reviewId
 ```
 
-감독은 High가 기본이다. `Result`의 근거, 제공된 도구(`AvailableTools`), 사용한 도구(`Tools`)와 실제 변경·실행 결과를 대조한다. 거절·한도·도구 실패·내용 없는 응답을 완료로 세지 않는다. 일반 감독이 불가능하면 사유와 미검수 범위를 알리고 허용된 작업과 자체 검증을 계속한다. 아래 필수 검수는 지정 시점·대상과 독립 검토를 충족했을 때만 인정한다. Opus가 직접 구현한 부분은 새 문맥에서 독립 검수한다.
+Opus 감독은 착수부터 세션 재개까지 XHigh가 기본이다. `Result`의 근거, 제공된 도구(`AvailableTools`), 사용한 도구(`Tools`)와 실제 변경·실행 결과를 대조한다. 거절·한도·도구 실패·내용 없는 응답을 완료로 세지 않는다. 일반 감독이 불가능하면 사유와 미검수 범위를 알리고 허용된 작업과 자체 검증을 계속한다. 아래 필수 검수는 지정 시점·대상과 독립 검토를 충족했을 때만 인정한다. Opus가 직접 구현한 부분은 새 문맥에서 독립 검수한다.
 
 복잡한 구현에서는 별도 진입 경로와 실제 사용 결과를 독립적으로 확인한다. 분리할 이득이 있으면 Sol에 원요구로 회귀검사를 맡긴다. 안전한 사본에서 중요한 동작을 하나씩 깨뜨려 검사 실패와 정상 대조군 통과를 확인한다. 입력의 크기·형태·깊이·동등한 표기·한계값, 마지막 항목이 사라지는 전환과 중단·재개 등 관련 위험을 조합한다. 플랫폼 동작은 가능하면 실측과 대조한다. 재현되지 않는 추측으로 다른 목표를 미루지 않는다.
 
@@ -76,4 +76,4 @@ $brief | & "$env:USERPROFILE/.codex/skills/codex-team/scripts/consult.ps1" -Advi
 $brief | & "$env:USERPROFILE/.codex/skills/codex-team/scripts/consult.ps1" -Advisor neon
 ```
 
-단계 지정이 없는 일회성 자문은 Medium이 기본이다. 심층 자문은 -Effort high를 쓴다. -Check는 전송 없이 실행 파일과 사전 승인 상태를 표시한다. Sent=False는 자문 결과가 아니다. 오류가 나면 실패 사실을 밝히고 중복 전송하지 않는다.
+일회성 자문도 Opus는 XHigh가 기본이다. Neon은 Medium이 기본이며 심층 자문에 `-Effort high`를 쓴다. 두 모델 모두 명시한 `medium`·`high`를 우선하며 `xhigh`는 Opus에만 쓴다. -Check는 전송 없이 실행 파일과 사전 승인 상태를 표시한다. Sent=False는 자문 결과가 아니다. 오류가 나면 실패 사실을 밝히고 중복 전송하지 않는다.

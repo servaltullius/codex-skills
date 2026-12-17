@@ -123,10 +123,39 @@ class Consult(unittest.TestCase):
     def test_legacy_plain_text_and_default_effort(self):
         self.assertEqual(self.consult(reply="일반 자문", Approved=True), "일반 자문")
         args = self.invocation()["Args"]
-        self.assertEqual(args[args.index("--effort") + 1], "medium")
+        self.assertEqual(args[args.index("--effort") + 1], "xhigh")
         self.assertEqual(args[args.index("--permission-mode") + 1], "dontAsk")
         self.assertNotIn("--output-format", args)
         self.assertNotIn("--session-id", args)
+
+    def test_explicit_opus_effort_is_preserved(self):
+        for options in ({}, {"Stage": "start", "ProjectRoot": str(self.project)}):
+            for effort in ("medium", "high", "xhigh", "XHigh"):
+                with self.subTest(options=options, effort=effort):
+                    self.consult(Approved=True, Effort=effort, **options)
+                    args = self.invocation()["Args"]
+                    self.assertEqual(args[args.index("--effort") + 1], effort.lower())
+
+    def test_check_reports_advisor_defaults_without_calling_provider(self):
+        (self.root / "agy.exe").touch()  # Only resolved by Get-Command for -Check.
+        for options, expected in (
+            ({}, "xhigh"),
+            ({"Stage": "start"}, "xhigh"),
+            ({"Advisor": "neon"}, "medium"),
+            ({"Advisor": "neon", "Effort": "high"}, "high"),
+        ):
+            with self.subTest(options=options):
+                result = self.consult(Check=True, **options)
+                self.assertEqual(result["Effort"], expected)
+                self.assertIs(result["Sent"], False)
+                self.assertFalse(self.record.exists())
+                if options.get("Advisor") == "neon":
+                    self.assertEqual(result["Model"], f"gemini-4-neon-{expected}")
+
+    def test_neon_rejects_opus_only_effort_before_resolving_executable(self):
+        error = self.consult(Advisor="neon", Effort="xhigh", Check=True, expected_failure=True)
+        self.assertIn("Opus", error)
+        self.assertFalse(self.record.exists())
 
     def assert_review(self, response, stage, review_id):
         self.assertEqual(response["Stage"], stage)
@@ -141,7 +170,7 @@ class Consult(unittest.TestCase):
         record = self.invocation()
         args = record["Args"]
         self.assertTrue(Path(record["Cwd"]).samefile(self.project))
-        self.assertEqual(args[args.index("--effort") + 1], "high")
+        self.assertEqual(args[args.index("--effort") + 1], "xhigh")
         self.assertEqual(args[args.index("--permission-mode") + 1], MODE)
         self.assertEqual(args[args.index("--output-format") + 1], "stream-json")
         self.assertIn("--verbose", args)
