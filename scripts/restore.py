@@ -13,7 +13,8 @@ import extras
 from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
 
 ROOT = TEMPLATES.parent
-OWN = ("design-direction", "evidence-debug", "interview-me", "nexus-api", "skyrim-devbench", "work")
+OWN = ("design-direction", "evidence-debug", "interview-me", "jungbung-voice",
+       "nexus-api", "skyrim-devbench", "work")
 DESIGN_FILES = ("references/interfaces.md", "references/publications.md", "references/system.md",
                 "scripts/palettes.py", "scripts/contrast.py", "scripts/audit.cjs")
 WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",

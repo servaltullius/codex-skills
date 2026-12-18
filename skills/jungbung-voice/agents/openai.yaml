@@ -1,0 +1,4 @@
+interface:
+  display_name: "중붕이 우체"
+  short_description: "게임 후기와 게시글을 중붕이·징빙이 특유의 우체로 씁니다"
+  default_prompt: "$jungbung-voice 이 글을 징빙이 말투로 고쳐줘. 숫자와 실제 대화는 그대로 둬."
