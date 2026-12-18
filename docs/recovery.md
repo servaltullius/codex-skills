@@ -63,7 +63,16 @@ type -a codex
 codex --version
 ```
 
-자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 전용 9개는 Linux 홈에 복원한다.
+자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 복구 폴더에 포함된 스킬 9개는 Linux 홈에 복원한다.
+
+### Windows와 WSL에서 `refactor`만 복원하기
+
+기존 파일이 있으면 덮어쓰기 전에 내용을 비교한다. 복구 폴더가 없으면 [구성 요소 목록](../templates/components.json)의 `wsl.refactor`에서 원본 위치를 확인한다. 목록에 기록된 해시는 파일의 상대 경로까지 포함한 폴더 기준이다.
+
+1. **WSL**에서 `~/.agents/skills/refactor/SKILL.md`를 확인한다. 위의 `--bundle` 복원을 마쳤다면 이 파일을 그대로 쓴다. 이 스킬만 복원하려면 `~/.agents/skills/refactor` 폴더를 만들고 복구 폴더의 `wsl/refactor/SKILL.md`를 복사한다.
+2. **Windows**에서는 `%USERPROFILE%\.agents\skills\refactor` 폴더를 만들고 WSL에서 확인한 `SKILL.md`를 복사한다. Windows 설치기는 이 스킬을 따로 설치하지 않는다.
+3. 각 환경의 `~/.codex/config.toml`에서 `name = "refactor"`와 `enabled = false`가 함께 있는 `[[skills.config]]` 항목만 삭제한다. 해당 항목이 없으면 설정을 그대로 둔다.
+4. Windows와 WSL에서 각각 `codex debug prompt-input`을 실행해 스킬 목록에 `refactor` 설명이 한 번씩 표시되는지 확인한다.
 
 ## 4. 확인과 복구
 
