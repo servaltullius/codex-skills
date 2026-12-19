@@ -106,7 +106,7 @@ class Restore:
             self.repairs[path] = os.readlink(path)
         self.links[path] = target
 
-    def profile(self, mo2, build_root):
+    def profile(self, mo2):
         home = self.home / ".codex"
         cfg = home / "config.toml"
         original = content(cfg)
@@ -116,17 +116,21 @@ class Restore:
         candidate = merge(original, target, self.missing)
         if candidate != original:
             self.file(cfg, candidate.encode("utf-8"), update=True)
-        agents = home / "AGENTS.md"
+
+    def guidance(self, paths):
+        agents = self.home / ".codex/AGENTS.md"
         if not WINDOWS:
             self.link(agents, self.wh / ".codex/AGENTS.md")
-        else:
-            text = (TEMPLATES / "AGENTS.md").read_text(encoding="utf-8-sig")
-            if mo2:
-                text = text.replace("공유 환경에서 MO2·게임", chr(96) + str(mo2) + chr(96) + "에서 MO2·게임")
-            if build_root:
-                text = text.replace("공용 빌드 폴더에 프로젝트별로", f"`{build_root}\\<프로젝트>`에")
-            if content(agents).strip() != text.strip():
-                self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
+            return
+        text = (TEMPLATES / "AGENTS.md").read_text(encoding="utf-8-sig")
+        build_root = paths.get("skyrim_build_root")
+        if build_root:
+            if not isinstance(build_root, str) or not Path(build_root).is_absolute() or any(
+                c in build_root for c in "\n\r`"
+            ):
+                raise ValueError("Use an absolute Windows folder for skyrim_build_root.")
+            text = text.replace(r"G:\skyrim-build\<프로젝트>", str(Path(build_root) / "<프로젝트>"), 1)
+        self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
 
     def windows_team(self):
         source = TEMPLATES / "windows-team"
@@ -141,13 +145,7 @@ class Restore:
         if (handoff / "SKILL.md").is_file():
             self.file(handoff / "agents/openai.yaml", (source / "handoff.yaml").read_bytes())
 
-    def plan(self):
-        if not self.saved.resolve().is_relative_to(self.home):
-            raise ValueError("Backup path must stay inside the destination home.")
-        if not WINDOWS and not self.wh.is_dir():
-            raise ValueError("Check --windows-home and install the Windows side first.")
-        prefs = self.wh / ".codex-skills/paths.json"
-        paths = json.loads(content(prefs)) if prefs.is_file() else {}
+    def environment(self, prefs, paths):
         if self.args.mo2_root:
             root = mounted(self.args.mo2_root)
             if paths.get("mo2_root") and Path(paths["mo2_root"]) != root:
@@ -165,14 +163,7 @@ class Restore:
             self.link(skills / name, ROOT / "skills" / name)
         if self.args.full:
             extras.prepare(self)
-        build_root = paths.get("skyrim_build_root") if WINDOWS else None
-        if build_root:
-            if not isinstance(build_root, str) or not Path(build_root).is_absolute() or any(
-                c in build_root for c in "\n\r`"
-            ):
-                raise ValueError("Use an absolute Windows folder for skyrim_build_root.")
-            build_root = Path(build_root)
-        self.profile(mo2, build_root)
+        self.profile(mo2)
         if WINDOWS:
             self.windows_team()
         else:
@@ -182,6 +173,19 @@ class Restore:
                 for p in folder.iterdir():
                     if extras.linked(p) and not p.exists() and p not in self.links:
                         self.errors.append(f"Broken link: {p}")
+
+    def plan(self):
+        if not self.saved.resolve().is_relative_to(self.home):
+            raise ValueError("Backup path must stay inside the destination home.")
+        if not WINDOWS and not self.wh.is_dir():
+            raise ValueError("Check --windows-home and install the Windows side first.")
+        prefs = self.wh / ".codex-skills/paths.json"
+        paths = {}
+        if (WINDOWS or not self.args.guidance_only) and prefs.is_file():
+            paths = json.loads(content(prefs))
+        if not self.args.guidance_only:
+            self.environment(prefs, paths)
+        self.guidance(paths)
         for path, (old, _, _) in self.writes.items():
             print("UPDATE" if old is not None else "CREATE", path.relative_to(self.home))
         for path in self.links:
@@ -249,11 +253,15 @@ def main():
     parser.add_argument("--model", help="model available on your account")
     parser.add_argument("--auto-consult", action="store_true",
                         help="Windows: preapprove task excerpts for Claude Opus and Gemini Neon consultation")
-    parser.add_argument("--replace-guidance", action="store_true", help="back up and replace existing AGENTS.md")
+    parser.add_argument("--guidance-only", action="store_true", help="restore only global AGENTS.md or its WSL link")
+    parser.add_argument("--replace-guidance", action="store_true", help="Windows: back up and replace existing AGENTS.md")
     parser.add_argument("--repair-links", action="store_true", help="move aside only dangling managed links")
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
     args = parser.parse_args()
+    if args.guidance_only and (args.mode == "snapshot" or args.full or args.bundle or args.mo2_root
+                               or args.test_profile or args.model or args.auto_consult or args.match_access):
+        parser.error("--guidance-only cannot be combined with snapshot or environment installation options.")
     if (args.match_access or args.auto_consult) and not WINDOWS:
         parser.error("--match-access and --auto-consult are Windows only.")
     if args.bundle:

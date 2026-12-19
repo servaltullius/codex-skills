@@ -217,6 +217,48 @@ class Install(unittest.TestCase):
         self.assertEqual(len(backup), 1)
         self.assertEqual(backup[0].read_bytes(), initial)
 
+    def test_guidance_only(self):
+        agents = self.home / ".codex/AGENTS.md"
+        self.run_cli("plan", "--guidance-only")
+        self.run_cli("check", "--guidance-only", expected=1)
+        self.run_cli("apply", "--guidance-only", "--full", expected=2)
+        self.assertFalse(self.home.exists())
+        self.run_cli("apply", "--guidance-only")
+        self.assertEqual(set(self.home.rglob("*")), {agents.parent, agents})
+        if WINDOWS:
+            self.assertEqual(agents.read_bytes(), (ROOT / "templates/AGENTS.md").read_bytes())
+        else:
+            source = self.base / "Windows Home/.codex/AGENTS.md"
+            self.assertTrue(agents.is_symlink() and agents.samefile(source))
+            replacement = source.with_suffix(".new")
+            replacement.write_bytes(b"updated")
+            replacement.replace(source)
+            self.assertEqual(agents.read_bytes(), b"updated")
+        self.run_cli("check", "--guidance-only")
+        self.assertIn("0 files, 0 links", self.run_cli("apply", "--guidance-only"))
+
+    def test_guidance_only_preserves_existing_files(self):
+        agents = self.home / ".codex/AGENTS.md"
+        agents.parent.mkdir(parents=True)
+        agents.write_bytes(b"local")
+        config = agents.with_name("config.toml")
+        config.write_bytes(b"# custom\n")
+        if WINDOWS:
+            self.assertIn("KEEP", self.run_cli("apply", "--guidance-only"))
+            self.assertEqual(agents.read_bytes(), b"local")
+            options = ("--guidance-only", "--replace-guidance")
+            self.run_cli("check", *options, expected=1)
+            self.run_cli("apply", *options)
+            self.assertEqual(agents.read_bytes(), (ROOT / "templates/AGENTS.md").read_bytes())
+            self.assertIn("0 files, 0 links", self.run_cli("apply", *options))
+            backups = list((self.home / ".codex-skills/backups").rglob("AGENTS.md"))
+            self.assertEqual([path.read_bytes() for path in backups], [b"local"])
+        else:
+            self.assertIn("BLOCKED", self.run_cli("apply", "--guidance-only", "--repair-links", expected=1))
+            self.assertEqual(agents.read_bytes(), b"local")
+        self.assertEqual(config.read_bytes(), b"# custom\n")
+        self.assertFalse((self.home / ".agents").exists())
+
     @unittest.skipUnless(WINDOWS, "Windows renders the shared instructions")
     def test_personal_build_folder_survives_guidance_refresh(self):
         prefs = self.home / ".codex-skills/paths.json"
@@ -230,6 +272,9 @@ class Install(unittest.TestCase):
         self.assertEqual(agents.read_bytes(), b"local")
         self.run_cli("apply", "--replace-guidance")
         self.assertIn(str(root / "<프로젝트>"), agents.read_text(encoding="utf-8"))
+        source = (ROOT / "templates/AGENTS.md").read_text(encoding="utf-8")
+        self.assertEqual(agents.read_text(encoding="utf-8"), source.replace(r"G:\skyrim-build", str(root)))
+        self.run_cli("check", "--guidance-only", "--replace-guidance")
         backups = list((self.home / ".codex-skills/backups").rglob("AGENTS.md"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_bytes(), b"local")

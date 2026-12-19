@@ -1,5 +1,28 @@
 # Windows와 WSL 복원
 
+## 전역 지침만 복원
+
+저장소와 Python 3.11 이상만 있으면 [전역 지침 원본](../templates/AGENTS.md)을 복원할 수 있다. Windows PowerShell에서 복원할 커밋의 저장소 루트로 이동해 실행한다. `--guidance-only`는 설정, 권한, 스킬, MCP, 실행기를 변경하지 않는다.
+
+```powershell
+python -B -X utf8 scripts\restore.py plan --guidance-only --replace-guidance
+python -B -X utf8 scripts\restore.py apply --guidance-only --replace-guidance
+python -B -X utf8 scripts\restore.py check --guidance-only --replace-guidance
+```
+
+`--replace-guidance`를 쓰면 내용이 다른 기존 `%USERPROFILE%\.codex\AGENTS.md`를 `%USERPROFILE%\.codex-skills\backups\<시각>\.codex\AGENTS.md`에 백업하고 교체한다. 이 옵션을 빼면 기존 파일을 보존한다. Skyrim 빌드 경로는 기본적으로 `G:\skyrim-build\<프로젝트>`다. `%USERPROFILE%\.codex-skills\paths.json`에 `skyrim_build_root`가 있으면 해당 Windows 절대 경로를 사용한다. 빌드 폴더는 만들거나 옮기지 않는다.
+
+WSL에서 이미 Windows 지침을 링크했다면 변경이 바로 반영된다. 링크가 없으면 Windows 복원 후 WSL에서 같은 저장소로 이동해 실행한다.
+
+```bash
+bash scripts/install-wsl.sh apply --guidance-only
+bash scripts/install-wsl.sh check --guidance-only
+```
+
+WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 덮어쓰지 않고 중단한다. 기존 파일을 확인해 따로 보관한 뒤 다시 실행한다. 끊어진 링크만 복구할 때는 `apply`에 `--repair-links`를 추가한다. 지침에서 호출하는 [opus-final-review](../skills/opus-final-review/SKILL.md) 스킬과 Claude CLI는 별도로 준비해야 한다.
+
+## 전체 복원
+
 기존 PC에서 만든 **복구 폴더**와 이 저장소의 같은 시점 커밋을 준비한다. 복구 폴더의 루트에 `windows`, `wsl`, `packages`가 있어야 한다. ZIP으로 보관했다면 먼저 압축을 푼다. 복구 폴더에는 로컬 실행 파일이 있을 수 있다. 신뢰할 수 있는 본인 사본만 사용하고 Git 저장소 밖에 둔다.
 
 ## 1. Windows에서 준비
@@ -25,7 +48,7 @@ houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본
 
 ## 2. Windows 프로필과 스킬 복원
 
-Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. WSL은 이 파일들을 따로 설치하지 않고 [필수 검수](../templates/windows-team/skills/codex-team/SKILL.md#claude-opus-필수-검수) 시 Windows 프로필의 스킬을 참조한다. 이전 설치에서 지침을 갱신할 때는 `--replace-guidance`가 보존하는 기존 팀 스킬도 대조한다.
+전체 복원은 양쪽에 [opus-final-review](../skills/opus-final-review/SKILL.md)를 연결하고 Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 전역 지침의 최종 검수는 `codex-team`과 독립적으로 실행된다.
 
 기존 PC처럼 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
 
@@ -49,7 +72,7 @@ codex --version
 - `--test-profile`은 확인한 시험 프로필 이름을 저장한다. 자동으로 선택하거나 실행하지 않는다. `%USERPROFILE%\.codex-skills\paths.json`의 선택 항목은 [예시](../templates/paths.example.json)를 참고한다. 기존 백업의 `before\paths.json`이 있으면 경로를 대조하고 필요한 항목만 옮긴다. 기존 루트를 변경할 때는 양쪽 MCP 경로도 함께 검토한다.
 - Windows의 이전 권한 설정까지 의도적으로 재현할 때에만 **최초 설치 전에** `$options += '--match-access'`를 실행한다. Windows 앱과 CLI에서 `danger-full-access`, `approval_policy = "never"`가 적용되므로 파일 접근 제한과 승인 확인이 사라진다. 이미 설정한 값이 있으면 보존한다.
 
-`%USERPROFILE%\.codex-skills\paths.json`의 `skyrim_build_root`에 공용 빌드 폴더의 Windows 절대 경로를 넣으면 Windows와 WSL의 공용 지침에 프로젝트별 경로가 들어간다. 비워 두면 공용 폴더를 찾도록 안내한다. 설치기가 빌드 폴더를 만들거나 기존 파일을 이동하지 않는다. 기존 지침을 갱신할 때는 개인 설정 차이를 확인하고 `plan --replace-guidance`로 범위를 확인한 뒤 `apply --replace-guidance`를 쓴다. Windows 지침을 교체하면 해당 파일을 링크한 WSL에도 변경이 반영된다.
+공용 빌드 경로를 지정하거나 기존 지침을 갱신하려면 [전역 지침만 복원](#전역-지침만-복원)을 참고한다.
 
 ### houseCARL 2.1.2에서 병행 설치하거나 되돌리기
 
