@@ -8,7 +8,8 @@ import stat
 from profiles import WINDOWS, TEMPLATES
 
 HOUSE = ("housecarl", "kid-authoring", "mutagen-reference", "open-animation-replacer",
-         "papyrus-reference", "skse-plugin-authoring", "skypatcher-authoring", "spid-authoring")
+         "papyrus-reference", "skse-plugin-authoring", "skypatcher-authoring", "spid-authoring",
+         "texture-reference")
 LINUX = ("architecture-designer", "browser", "changelog-automation", "code-review-workflows",
          "codeagent", "electron", "harness", "refactor", "tailwind-design-system")
 SIDE = "windows" if WINDOWS else "wsl"

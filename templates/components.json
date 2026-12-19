@@ -1,36 +1,40 @@
 {
   "windows": {
     "housecarl": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/plugin/codex/housecarl",
-      "sha256": "9acd3a3af16730546bcf248898b084ad91a5d2b0118dd8d4b9fb556389c418ae"
+      "source": "templates/housecarl/housecarl",
+      "sha256": "25f1a5e1226a6fb8b1c1ca92af4e33957169521a9ba0ea9e42256b774d7d2f8a"
     },
     "kid-authoring": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/kid-authoring",
-      "sha256": "818a194526c0d772b0bcab4430aa6cecf08ded6340992815ac2ed440e0c3d17f"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/kid-authoring + templates/housecarl/kid-authoring/SKILL.md",
+      "sha256": "80cc2072b34849f1cc3de64e84fed7fa4c31db056f325acb7c45145d7ebde39d"
     },
     "mutagen-reference": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/mutagen-reference",
-      "sha256": "3f3209bcf6abbb5429f116e5e0a54782f4780baaf757dbc4b776f5ced8dd0e49"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/mutagen-reference",
+      "sha256": "e6ad6fc93c08a1b78c32a6ebfd00e116920e13e8c8a374aa6806b063591b6fa1"
     },
     "open-animation-replacer": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/open-animation-replacer",
-      "sha256": "7c14c3213ee75a51c4b8af823a2d4c1047afc2b9a34b1f56f706796611652a2c"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/open-animation-replacer",
+      "sha256": "d2d937a1d3093a6fe4b4b787b462cc4ba687717e45f0540c17a2f062e5dfae4c"
     },
     "papyrus-reference": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/papyrus-reference",
-      "sha256": "33e5d3560aed1d9527b4de9c3a5717dee2d7ecdfb93d79b52617bcdbd89c9766"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/papyrus-reference",
+      "sha256": "a96a51cbfc2c3cc97f05c379e312e2dc08050736ab7d132ccfbe0d4d2dec1e33"
     },
     "skse-plugin-authoring": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/skse-plugin-authoring",
-      "sha256": "6f7b81c3dbdd15062b3147763dfdb285bbc2406bb8bdfa88e1806c6b090d7d43"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skse-plugin-authoring",
+      "sha256": "71dffcdf768cf69df710622dd089c727c7e45de65cd83f92aa05c26d4b7c2d2b"
     },
     "skypatcher-authoring": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/skypatcher-authoring",
-      "sha256": "747244541fab326d34713f1ab0472bd44b8093d92dfb0f8732995b5dd73791ef"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skypatcher-authoring",
+      "sha256": "945f36129a22b09218f1a36c55ed4fc731d10cd71ff008853264bf971418e4c7"
     },
     "spid-authoring": {
-      "source": "Avick3110/houseCARL@ed5a9fb7f05f3be57837410435efe286f471e6c6/.claude/skills/spid-authoring",
-      "sha256": "1bd89a0eee58acccb7967788e6908e59a7ee4228ac3ddd55636fc45bcfd32501"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/spid-authoring",
+      "sha256": "4be1753767df9fce08409618f0615a3d90f777081ccfa73026b469abff953b0c"
+    },
+    "texture-reference": {
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/texture-reference",
+      "sha256": "a63ef82c64c9a478de8ca3c5f65f57e1777d3309464dbc7c29e229cb21aa8f26"
     },
     "cua-driver": {
       "source": "trycua/cua (cua-driver 0.73.1)",

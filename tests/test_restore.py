@@ -9,11 +9,14 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import extras
-from profiles import WINDOWS, merge, template
+import prepare_housecarl
+from profiles import WINDOWS, house_server, merge, template
 
 
 class TestFiles(unittest.TestCase):
@@ -51,9 +54,84 @@ class TestFiles(unittest.TestCase):
     def test_component_inventory(self):
         data = json.loads((ROOT / "templates/components.json").read_text(encoding="utf8"))
         self.assertEqual(set(data[extras.SIDE]), set(extras.targets(Path.home())))
+        if WINDOWS:
+            # The private Windows inventory uses Windows path ordering.
+            self.assertEqual(extras.fingerprint(ROOT / "templates/housecarl/housecarl"),
+                             data["windows"]["housecarl"]["sha256"])
         for side in data.values():
             for item in side.values():
                 self.assertRegex(item["sha256"], "^[0-9a-f]{64}$")
+
+
+class HouseCarl(unittest.TestCase):
+    def test_versioned_server(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            root = home / "AppData/Local/houseCARL"
+            side = root / "server-2.2.3"
+            side.mkdir(parents=True)
+            self.assertEqual(house_server(home), root / "server")
+            (side / "housecarl-mcp.exe").touch()
+            self.assertEqual(house_server(home), side)
+
+    def test_changed_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "changed.zip"
+            archive.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                prepare_housecarl.install(archive, Path(tmp) / "home")
+            self.assertFalse((Path(tmp) / "home").exists())
+
+    def test_housecarl_install(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "한글 사용자"
+            archive = Path(tmp) / "test.zip"
+            base = "houseCARL/housecarl/"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr(base + "server/housecarl-mcp.exe", b"new")
+                for name in extras.HOUSE:
+                    if name != "housecarl":
+                        z.writestr(base + f"skills/{name}/SKILL.md",
+                                   f"---\nname: {name}\ncompatibility: >-\n  note\n---\nbody\n")
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            templates = Path(tmp) / "templates"
+            shutil.copytree(ROOT / "templates/housecarl", templates / "housecarl")
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(Path(tmp) / "reference")
+            reference = Path(tmp) / "reference" / base / "skills"
+            prepare_housecarl.adapt_skills(reference)
+            known = {n: {"sha256": extras.fingerprint(reference / n)} for n in extras.HOUSE}
+            (templates / "components.json").write_text(json.dumps({"windows": known}), encoding="utf-8")
+            with patch.object(prepare_housecarl, "ARCHIVE_SHA256", digest), \
+                    patch.object(prepare_housecarl, "TEMPLATES", templates):
+                skills = home / ".agents/skills"
+                server = house_server(home)
+                server.mkdir(parents=True)
+                exe = server / "housecarl-mcp.exe"
+                exe.write_bytes(b"old")
+                with self.assertRaisesRegex(ValueError, "Existing server"):
+                    prepare_housecarl.install(archive, home)
+                self.assertEqual(exe.read_bytes(), b"old")
+                self.assertFalse(skills.exists())
+                exe.unlink()
+                server.rmdir()
+                for _ in range(2):
+                    prepare_housecarl.install(archive, home)
+                self.assertEqual(exe.read_bytes(), b"new")
+                self.assertEqual({p.name for p in skills.iterdir()}, set(extras.HOUSE))
+                self.assertTrue((skills / "texture-reference/SKILL.md").is_file())
+                self.assertIn(b"metadata:\n  compatibility: >-\n    note",
+                              (skills / "texture-reference/SKILL.md").read_bytes())
+                self.assertIn(b"body", (skills / "kid-authoring/guide.md").read_bytes())
+                self.assertEqual((skills / "kid-authoring/SKILL.md").read_bytes(),
+                                 (templates / "housecarl/kid-authoring/SKILL.md").read_bytes())
+                changed = skills / "texture-reference/SKILL.md"
+                changed.write_bytes(b"local")
+                with self.assertRaisesRegex(ValueError, "Existing skill"):
+                    prepare_housecarl.install(archive, home)
+                self.assertEqual(changed.read_bytes(), b"local")
 
 
 class Install(unittest.TestCase):
@@ -210,6 +288,9 @@ class Install(unittest.TestCase):
     def test_incomplete_design_link(self):
         self.check_incomplete_link("design-direction")
 
+    def test_incomplete_review_link(self):
+        self.check_incomplete_link("opus-final-review")
+
     def check_incomplete_link(self, skill):
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -224,6 +305,7 @@ class Install(unittest.TestCase):
             task.link(link, source)
             self.assertFalse(task.gaps)
             for file in [source / "SKILL.md", *sorted((source / "scripts").glob("*.py")),
+                         *sorted((source / "scripts").glob("*.ps1")),
                          *sorted((source / "scripts").glob("*.cjs")),
                          *sorted((source / "references").glob("*.md"))]:
                 with self.subTest(file=file.name):

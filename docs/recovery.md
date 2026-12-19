@@ -4,7 +4,7 @@
 
 ## 1. Windows에서 준비
 
-Windows용 Codex 앱, Git, Python 3.13, Node.js 22와 npm, uv, 7-Zip을 설치한다. 기본 설치는 Python 3.11 이상으로도 된다. Windows CLI는 `npm.cmd install -g @openai/codex@0.177.1`로 준비한다. 복제한 폴더에서 실행한다. 아래 변수를 현재 PC에 맞춘다.
+Windows용 Codex 앱, Git, Python 3.13, Node.js 22와 npm, uv, 7-Zip을 설치한다. 기본 설치는 Python 3.11 이상으로도 된다. Windows CLI는 `npm.cmd install -g @openai/codex@0.179.0`로 준비한다. 복제한 폴더에서 실행한다. 아래 변수를 현재 PC에 맞춘다.
 
 ```powershell
 $bundle = Join-Path $HOME 'CodexRecovery\restore'
@@ -13,7 +13,11 @@ python scripts\fetch-deps.py $bundle --check
 .\scripts\prepare-windows.ps1 -Bundle $bundle -InstallTools
 ```
 
-`--check`는 오프라인 해시 검사다. 패키지가 누락되었으면 `python scripts\fetch-deps.py $bundle`로 받는다. 기존 파일이 다르면 해당 경로를 보고하고 멈춘다. `prepare-windows.ps1`은 브리지와 잠금 템플릿을 `staged\TOOLS`에 준비한다. `-InstallTools`를 붙이면 비어 있는 사용자 경로에 houseCARL 서버·스킬 8개를 설치하고 uv로 GhidraMCP를 설치한다. uv 의존성 설치에는 인터넷이 필요할 수 있다. 이 과정에서 MO2와 게임을 시작하거나 수정하지 않는다.
+`--check`는 오프라인 해시 검사다. 패키지가 누락되었으면 `python scripts\fetch-deps.py $bundle`로 받는다. 기존 파일이 다르면 해당 경로를 보고하고 멈춘다. `prepare-windows.ps1`은 브리지와 잠금 템플릿을 `staged\TOOLS`에 준비한다. `-InstallTools`를 붙이면 비어 있는 사용자 경로에 houseCARL 2.2.3 서버와 스킬 9개를 설치하고 uv로 GhidraMCP를 설치한다. uv 의존성 설치에는 인터넷이 필요할 수 있다. 이 과정에서 MO2와 게임을 시작하거나 수정하지 않는다.
+
+houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본 경로는 %LOCALAPPDATA% 아래의 `houseCARL\server`다. 기존 세션을 유지하며 별도 설치한 `houseCARL\server-2.2.3`에 실행 파일이 있으면 양쪽 복원기가 그 폴더를 우선한다. 기존 설정은 자동으로 교체하지 않으므로 Windows의 명령과 WSL의 명령·작업 폴더·`--contentRoot`가 같은 서버를 가리키는지 확인한다. 기존 서버나 스킬이 배포 기준과 다르면 준비 단계에서 덮어쓰지 않고 중단한다.
+
+설치와 복귀 후 양쪽에서 `codex mcp get housecarl`과 `codex debug prompt-input`으로 경로와 스킬 노출을 확인한다. 새 연결에서 `housecarl_load_order_status`로 서버 버전과 프로필을 점검한다. 실행 중인 연결은 이전 서버를 계속 쓸 수 있다.
 
 **MO2를 복원한 환경**에서 먼저 실제 인스턴스, 기존 공용 잠금, 다른 사용자의 실행 여부를 확인한다. 기존 잠금 스크립트는 보존한다. 새 인스턴스에만 `staged\TOOLS\mo2-lock.ps1`을 MO2 루트의 `TOOLS`에 배치한다. 공유 환경에서는 게임·MO2 시험 전에 [공용 잠금 절차](../skills/skyrim-devbench/references/session.md)를 따른다. 해당 버전의 DevBench 브리지를 `TOOLS\devbench-bridge\devbench-bridge.exe`에 두고 MO2 프로필에서 공식 DevBench와 SPS Controls를 각각 설치한다. `Stock Game\SkyrimSE.exe`를 쓰는 구조가 기준이다.
 
@@ -47,12 +51,21 @@ codex --version
 
 `%USERPROFILE%\.codex-skills\paths.json`의 `skyrim_build_root`에 공용 빌드 폴더의 Windows 절대 경로를 넣으면 Windows와 WSL의 공용 지침에 프로젝트별 경로가 들어간다. 비워 두면 공용 폴더를 찾도록 안내한다. 설치기가 빌드 폴더를 만들거나 기존 파일을 이동하지 않는다. 기존 지침을 갱신할 때는 개인 설정 차이를 확인하고 `plan --replace-guidance`로 범위를 확인한 뒤 `apply --replace-guidance`를 쓴다. Windows 지침을 교체하면 해당 파일을 링크한 WSL에도 변경이 반영된다.
 
+### houseCARL 2.1.2에서 병행 설치하거나 되돌리기
+
+양쪽 `~/.codex/config.toml`, Windows의 `%LOCALAPPDATA%\houseCARL`, 기존 스킬 8개와 WSL 링크 대상을 먼저 백업한다. 스킬 폴더를 보관할 때는 탐색 경로인 `~/.agents/skills` 밖으로 옮긴다. 기존 세션이 결과를 추가했다면 최신 파일도 별도로 보존한다.
+
+1. **병행 설치** 시에는 Windows에서 새 임시 홈을 `$tempHome`으로 지정하고 `python -B scripts\prepare_housecarl.py "$bundle\packages\houseCARL-2.2.3.zip" $tempHome`을 실행한다. 임시 홈의 `AppData\Local\houseCARL\server`를 실제 `%LOCALAPPDATA%\houseCARL\server-2.2.3`으로 복사한다. 대상이 이미 있으면 상태를 확인하고 기존 폴더에 섞어 쓰지 않는다. 기존 `server`의 `houseCARL.user.json`과 `results`도 새 서버에 복사한다.
+2. Windows에서 기존 houseCARL 계열 스킬 8개를 보관하고 임시 홈의 `.agents\skills`에 있는 9개를 같은 위치에 설치한다. `installed-skills.txt`가 있으면 목록에 `texture-reference`를 추가한다. WSL의 기존 8개 링크를 유지하고 `~/.agents/skills/texture-reference`도 Windows의 같은 이름 폴더에 연결한다.
+3. 양쪽 설정의 `[mcp_servers.housecarl]`에서 `command`의 서버 폴더를 `server-2.2.3`으로 바꾼다. WSL은 `cwd`와 `--contentRoot` 인자도 바꾼다. 검증 후 새 버전의 저장소, 배포 파일과 백업을 함께 보관한다.
+4. **2.1.2로 복귀**할 때는 먼저 WSL의 `texture-reference`가 링크인지 확인하고 링크만 분리한다. Windows의 새 스킬 9개를 보관하고 이전 스킬 8개와 기존 설치 목록을 복원한다. 3단계에서 바꾼 경로는 모두 원래 `server`로 되돌린다. 새 서버를 쓰는 작업이 끝난 뒤 `server-2.2.3`을 별도 보관 위치로 옮겨 자동 선택을 막는다. 이전 백업을 복원기로 점검할 때는 같은 시점의 저장소를 사용한다. 다른 설정 변경을 보존하려면 설정 파일 전체를 덮어쓰지 않는다.
+
 ## 3. WSL 복원
 
 WSL에서 Windows와 같은 저장소를 연다. Windows PowerShell 호출과 `wslpath`가 동작해야 한다. WSL의 Node.js 및 npm을 사용한다. nvm을 사용하면 기본 Node 버전을 지정한다. WSL용 실행기는 비대화형 셸에서도 nvm 기본 버전을 찾는다.
 
 ```bash
-npm install -g @openai/codex@0.177.1
+npm install -g @openai/codex@0.179.0
 winhome="$(powershell.exe -NoProfile -Command '$env:USERPROFILE' | tr -d '\r')"
 bundle="$(wslpath -u "$winhome")/CodexRecovery/restore"
 bash scripts/install-wsl.sh plan --bundle "$bundle"
@@ -63,7 +76,7 @@ type -a codex
 codex --version
 ```
 
-자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 8개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 복구 폴더에 포함된 스킬 9개는 Linux 홈에 복원한다.
+자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 9개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 복구 폴더에 포함된 스킬 9개는 Linux 홈에 복원한다.
 
 ### Windows와 WSL에서 `refactor`만 복원하기
 

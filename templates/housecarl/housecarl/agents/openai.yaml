@@ -1,0 +1,11 @@
+interface:
+  display_name: "houseCARL"
+  short_description: "Skyrim SE·AE의 MO2 모드와 패치 조사 및 편집"
+  default_prompt: "Use $housecarl to inspect the winning files and records in my Skyrim load order."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "housecarl"
+      description: "houseCARL MCP server for Skyrim SE and MO2."

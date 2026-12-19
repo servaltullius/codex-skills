@@ -7,9 +7,10 @@ import shutil
 import tempfile
 import urllib.request
 
+from prepare_housecarl import ARCHIVE_SHA256 as HOUSE_SHA256
+
 PACKAGES = {
-    "Avick3110/houseCARL/releases/download/v2.1.2/houseCARL-2.1.2.zip":
-        "4e69494cc4cadd1e040a0762318d6e0ad0ac7082f68c413ffa96e8fbd879be96",
+    "Avick3110/houseCARL/releases/download/v2.2.3/houseCARL-2.2.3.zip": HOUSE_SHA256,
     "LaurieWired/GhidraMCP/releases/download/2.0/GhidraMCP-release-2-0.zip":
         "ebf904fd6782e429e95a60a24fe0724b20c0acb2dedb304135a5281f6b5f2e72",
     "alandtse/devbench/releases/download/v1.41.0/devbench-v1.41.0.7z":

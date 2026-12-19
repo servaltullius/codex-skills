@@ -37,9 +37,16 @@ def template(name):
     return tomllib.loads((TEMPLATES / (name + ".toml")).read_text(encoding="utf-8"))
 
 
+def house_server(wh):
+    root = wh / "AppData/Local/houseCARL"
+    # Existing sessions can keep using the original installation during a side-by-side upgrade.
+    side = root / "server-2.2.3"
+    return side if (side / "housecarl-mcp.exe").is_file() else root / "server"
+
+
 def servers(wh, mo2):
     """Commands use the caller's OS. Windows processes receive native arguments."""
-    house = wh / "AppData/Local/houseCARL/server/housecarl-mcp.exe"
+    house = house_server(wh) / "housecarl-mcp.exe"
     ghidra = wh / ".local/bin/ghidra-mcp.exe"
     python = wh / "AppData/Roaming/uv/tools/ghidra-mcp/Scripts/python.exe"
     proxy = wh / "Tools/ghidra-se-server/stdio_bridge.py"

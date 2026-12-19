@@ -11,7 +11,7 @@ $HomeRoot = [IO.Path]::GetFullPath($HomeRoot)
 & python.exe -B -X utf8 (Join-Path $PSScriptRoot 'fetch-deps.py') $Bundle --check
 if ($LASTEXITCODE) { throw "Package validation failed." }
 $packages = Join-Path $Bundle 'packages'
-$house = Join-Path $packages 'houseCARL-2.1.2.zip'
+$house = Join-Path $packages 'houseCARL-2.2.3.zip'
 $ghidra = Join-Path $packages 'GhidraMCP-release-2-0.zip'
 $tools = Join-Path $Bundle 'staged'
 $seven = Get-Command 7z.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
@@ -33,25 +33,8 @@ if (!(Test-Path -LiteralPath $lock)) {
 }
 Write-Output "Review staged MO2 tools in $dest. No game files changed."
 if (!$InstallTools) { return }
-$server = Join-Path $HomeRoot 'AppData\Local\houseCARL\server'
-if (!(Test-Path -LiteralPath $server)) {
-    $parent = Split-Path -Parent $server
-    New-Item -ItemType Directory -Path $parent -Force | Out-Null
-    & tar.exe -xf $house --strip-components=2 -C $parent houseCARL/housecarl/server
-    if ($LASTEXITCODE) { throw 'houseCARL extraction failed.' }
-}
-if (!(Test-Path -LiteralPath (Join-Path $server 'housecarl-mcp.exe'))) {
-    throw 'Incomplete houseCARL installation. Check the existing server directory.'
-}
-$agents = Join-Path $HomeRoot '.agents\skills'
-New-Item -ItemType Directory -Path $agents -Force | Out-Null
-$names = 'housecarl','kid-authoring','mutagen-reference','open-animation-replacer','papyrus-reference','skse-plugin-authoring','skypatcher-authoring','spid-authoring'
-foreach ($name in $names) {
-    if (Test-Path -LiteralPath (Join-Path $agents $name)) { continue }
-    $source = if ($name -eq 'housecarl') { 'codex' } else { 'housecarl' }
-    & tar.exe -xf $house --strip-components=3 -C $agents "houseCARL/$source/skills/$name"
-    if ($LASTEXITCODE) { throw "Skill extraction failed: $name" }
-}
+& python.exe -B -X utf8 (Join-Path $PSScriptRoot 'prepare_housecarl.py') $house $HomeRoot
+if ($LASTEXITCODE) { throw 'houseCARL preparation failed.' }
 $bin = Join-Path $HomeRoot '.local\bin'
 $uv = Join-Path $HomeRoot 'AppData\Roaming\uv\tools'
 if (!(Test-Path -LiteralPath (Join-Path $bin 'ghidra-mcp.exe'))) {
@@ -72,4 +55,4 @@ if (!(Test-Path -LiteralPath (Join-Path $bin 'ghidra-mcp.exe'))) {
         $env:UV_TOOL_DIR = $priorDir
     }
 }
-Write-Output 'houseCARL server, eight skills and GhidraMCP checked. External game and app setup is separate.'
+Write-Output 'houseCARL server, nine skills and GhidraMCP checked. External game and app setup is separate.'

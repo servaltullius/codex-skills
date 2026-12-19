@@ -41,12 +41,12 @@ Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/S
 
 ## 처음 설치할 때
 
-Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows와 WSL에서 각각 해당 환경의 npm으로 CLI를 설치한다. 검증한 CLI는 `0.177.1`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.
+Windows에서 Git, Python 3.11 이상, Node.js와 npm을 준비한다. WSL에도 Linux용 Python 3.11 이상과 Node.js, npm이 필요하다. Windows와 WSL에서 각각 해당 환경의 npm으로 CLI를 설치한다. 검증한 CLI는 `0.179.0`이다. 기존 CLI를 유지하려면 npm 설치 단계는 건너뛴다.
 
 Windows PowerShell에서 다음을 실행한다. 예시 경로는 옮겨도 된다. WSL에서도 읽을 수 있는 Windows 로컬 드라이브에 복제한다.
 
 ```powershell
-npm.cmd install -g @openai/codex@0.177.1
+npm.cmd install -g @openai/codex@0.179.0
 git clone https://github.com/servaltullius/codex-skills.git
 Set-Location codex-skills
 .\scripts\install-windows.ps1 plan
@@ -58,7 +58,7 @@ WSL 터미널에서 같은 복제본으로 이동한다. `command -v node npm`�
 
 ```bash
 command -v node npm
-npm install -g @openai/codex@0.177.1
+npm install -g @openai/codex@0.179.0
 bash scripts/install-wsl.sh plan
 bash scripts/install-wsl.sh apply
 bash scripts/install-wsl.sh check
@@ -71,6 +71,7 @@ bash scripts/install-wsl.sh check
 - [interview-me](skills/interview-me/SKILL.md)는 목적이 불분명할 때 추측을 밝히고 한 번에 한 가지씩 물어 성공 기준과 제외 범위를 정리한다. `$interview-me 작업 기록 도구로 뭘 해결하고 싶은지 같이 정리해 줘`처럼 호출한다. 구체적인 수정이나 진단에는 자동으로 개입하지 않는다. [원저작물과 MIT 고지](skills/interview-me/LICENSE-original.txt)
 - [jungbung-voice](skills/jungbung-voice/SKILL.md)는 중붕이·징빙이 말투를 요청한 글에 중갤식 우체를 쓴다. `$jungbung-voice 이 후기를 징빙이 말투로 고쳐줘`처럼 호출한다. 자기 호칭은 사용자가 지정한 이름이나 게시처에 맞추고 실제 인용과 수치, 실험 조건은 유지한다.
 - [nexus-api](skills/nexus-api/SKILL.md)는 Windows 자격 증명 관리자에 저장한 키로 두 환경에서 Nexus Mods 인증과 API 조회를 수행한다. Windows용 PowerShell 7이 필요하다. 새 PC에서는 [키 등록 절차](docs/recovery.md#nexus-mods-api)를 확인한다.
+- [opus-final-review](skills/opus-final-review/SKILL.md)는 구현과 자체 검증을 마친 뒤 Claude Opus 5.5 XHigh에 읽기 전용 검수를 한 번 요청한다. 해당 환경에 PowerShell 7.3 이상과 로그인된 Claude Code CLI가 필요하다. 외부 검수가 허용된 프로젝트에서 사용한다.
 - [skyrim-devbench](skills/skyrim-devbench/SKILL.md)는 MO2 공용 잠금, 실행 소유권과 DevBench 상태를 확인한 뒤 게임 동작을 시험한다. 키보드, 마우스, 휠과 카메라 입력은 [SPS DevBench Controls](https://github.com/servaltullius/SPS-DevBench-Controls)에서 별도 관리한다.
 
 ## 선택 훅
