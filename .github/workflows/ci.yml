@@ -14,15 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    runs-on: ${{ matrix.os }}
+  windows:
+    runs-on: windows-2022
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2022]
-    env:
-      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +32,36 @@ jobs:
         env:
           PYTHONPYCACHEPREFIX: ${{ runner.temp }}/bytecode
       - name: Run Windows tests and parse PowerShell scripts
-        if: runner.os == 'Windows'
         shell: pwsh
+        # Keep Python and PowerShell on the same path, without 8.3 aliases.
+        env:
+          PYTHONUTF8: '1'
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: ./scripts/validate.ps1
-      - name: Check shell syntax and run Linux tests
-        if: runner.os == 'Linux'
-        shell: bash
+
+  wsl:
+    # Profile restoration uses wslpath. WSL 1 shares loopback with PowerShell.
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: '1'
+          additional-packages: git python3 nodejs
+      - name: Check shell syntax and run the tests on the Linux filesystem
+        shell: wsl-bash {0}
         run: |
-          git ls-files -z '*.sh' templates/codex-wsl | xargs -0 -n 1 bash -n
-          python -B -m unittest discover -s tests -v
+          set -euo pipefail
+          command -v wslpath
+          command -v pwsh.exe
+          git -c safe.directory="$PWD" ls-files -z '*.sh' templates/codex-wsl | xargs -0 -n 1 bash -n
+          work=$(mktemp -d)
+          git -c safe.directory="$PWD" archive HEAD | tar -x -C "$work"
+          cd "$work"
+          python3 -B -X utf8 -m unittest discover -s tests -v
