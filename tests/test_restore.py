@@ -23,11 +23,11 @@ from profiles import WINDOWS, build, house_server, merge, template
 class TestFiles(unittest.TestCase):
     def test_discovery_descriptions(self):
         descriptions = json.loads((ROOT / "templates/housecarl/descriptions.json").read_text(encoding="utf-8"))
-        for name in ("design-direction", "skyrim-devbench", "interview-me"):
+        for name in ("design-direction", "skyrim-devbench", "interview-me", "jungbung-voice"):
             header = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
             value = header.split("description: >-\n", 1)[1].partition("\nmetadata:")[0]
             descriptions[name] = " ".join(value.split())
-        self.assertEqual(len(descriptions), 10)
+        self.assertEqual(len(descriptions), 11)
         for name, value in descriptions.items():
             self.assertTrue(0 < len(value) <= 200, name)
             self.assertNotIn("\n", value)
@@ -58,7 +58,7 @@ class TestFiles(unittest.TestCase):
                 expected = ({"codex-team", "cua-driver", "karpathy-guidelines", "paseo-advisor",
                              "paseo-committee", "paseo-plugin", "paseo", "paseo-handoff", "paseo-help"}
                             if side == "windows" else set(extras.LINUX) - {"refactor"})
-                self.assertEqual(disabled, expected | {"jungbung-voice", "work"})
+                self.assertEqual(disabled, expected | {"work"})
                 self.assertEqual(len(entries), len(disabled))
 
     def test_named_skill_conflict(self):
@@ -293,11 +293,13 @@ class Install(unittest.TestCase):
         cfg = self.home / ".codex/config.toml"
         cfg.parent.mkdir(parents=True)
         original = b'sandbox_mode = "workspace-write"\n[[skills.config]]\nname = "refactor"\nenabled = false\n'
+        original += b'[[skills.config]]\nname = "jungbung-voice"\nenabled = false\n'
         original += ('[[skills.config]]\npath = ' + json.dumps(str(self.home / ".agents/skills/work/SKILL.md"))
                      + '\nenabled = true\n').encode()
         cfg.write_bytes(original)
         output = self.run_cli("apply", "--current-profile", expected=1)
         self.assertIn("Active skill disabled: refactor", output)
+        self.assertIn("Active skill disabled: jungbung-voice", output)
         self.assertIn("Local skill enabled: work", output)
         self.assertIn("Local override: sandbox_mode", output)
         self.assertIn("no explicit approvals_reviewer", output)
@@ -461,6 +463,9 @@ class Install(unittest.TestCase):
 
     def test_incomplete_design_link(self):
         self.check_incomplete_link("design-direction")
+
+    def test_incomplete_jungbung_link(self):
+        self.check_incomplete_link("jungbung-voice")
 
     def test_incomplete_review_link(self):
         self.check_incomplete_link("opus-final-review")

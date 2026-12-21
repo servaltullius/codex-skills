@@ -15,11 +15,11 @@ use_memories = false
 
 [windows]
 model_reasoning_effort = "xhigh"
-disabled_skills = ["codex-team", "cua-driver", "jungbung-voice", "paseo", "paseo-handoff", "paseo-help", "work"]
+disabled_skills = ["codex-team", "cua-driver", "paseo", "paseo-handoff", "paseo-help", "work"]
 
 [wsl]
 model_reasoning_effort = "high"
 disabled_skills = [
     "architecture-designer", "browser", "changelog-automation", "code-review-workflows",
-    "codeagent", "electron", "harness", "jungbung-voice", "tailwind-design-system", "work",
+    "codeagent", "electron", "harness", "tailwind-design-system", "work",
 ]

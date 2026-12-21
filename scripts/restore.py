@@ -89,6 +89,8 @@ class Restore:
             required.extend(target / name for name in WORK_FILES)
         if target == ROOT / "skills/design-direction":
             required.extend(target / name for name in DESIGN_FILES)
+        if target == ROOT / "skills/jungbung-voice":
+            required.append(target / "references/usage.md")
         if target == ROOT / "skills/opus-final-review":
             required.append(target / "scripts/review.ps1")
         missing = [source for source in required if not self.ready(source)]
@@ -121,8 +123,8 @@ class Restore:
             for key in ("sandbox_mode", "approval_policy", "approvals_reviewer"):
                 if local and key not in local:
                     self.missing(f"Existing profile has no explicit {key}")
-            active = (set(OWN) - {"work", "jungbung-voice"}) | set(extras.HOUSE) | {"refactor"}
             disabled = {e.get("name") or Path(e["path"]).parent.name for e in target["skills"]["config"]}
+            active = (set(OWN) | set(extras.HOUSE) | {"refactor"}) - disabled
             managed = {root / n / "SKILL.md": n for n in active | disabled
                        for root in (self.home / ".agents/skills", self.home / ".codex/skills")}
             managed.update({ROOT / "skills" / n / "SKILL.md": n for n in OWN})

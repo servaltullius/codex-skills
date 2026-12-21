@@ -34,7 +34,7 @@ WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 �
 | 추론 강도 | XHigh | High |
 | 메모리 사용·생성, 프로젝트 지침 | 끔 | 끔 |
 | 전역 지침, 스킬 설명 | 켬 | Windows와 동일 |
-| 활성 커스텀 스킬 | 저장소 6개, houseCARL 계열 9개, refactor | 같은 16개 |
+| 활성 커스텀 스킬 | 저장소 7개, houseCARL 계열 9개, refactor | 같은 17개 |
 | 개인 에이전트 | 3개 유지, codex-team 비활성 | 설치하지 않음 |
 
 Windows PowerShell에서 두 환경을 순서대로 복원한다. `$bundle`은 Windows와 WSL 자료가 모두 들어 있는 폴더이고 `$mo2`는 확인한 MO2 루트다. 복원 전에 각 `plan` 결과를 검토한다.
@@ -63,6 +63,7 @@ wsl.exe --exec bash scripts/install-wsl.sh check --current-profile --bundle $lin
 
 - `--current-profile`은 `--full`을 포함한다. `--match-access`, `--auto-consult`, `--guidance-only`, `snapshot`과 함께 쓸 수 없다. Windows의 `refactor`도 같은 복구 폴더의 `wsl/refactor`에서 해시 확인 후 설치한다.
 - 운영 프로필의 `apply`는 `REVIEW`나 `BLOCKED`가 하나라도 있으면 쓰기 전에 중단한다. 기존 설정이 암묵적 권한 기본값을 사용하거나 명시된 값이 다르면 먼저 충돌을 검토한다. 원래 전역 지침을 바꾸려면 [전역 지침만 복원](#전역-지침만-복원)을 따른다.
+- 이전 프로필에서 `Active skill disabled: jungbung-voice`가 나오면 해당 환경의 `~/.codex/config.toml`을 백업한다. 현재 운영 구성으로 맞추려면 `jungbung-voice`를 끈 `[[skills.config]]` 블록만 제거하고 `plan`을 다시 실행한다.
 - 앱이 먼저 만든 설정에서 `Existing profile has no explicit`이 나오면 기존 `config.toml`을 백업한다. 전체 접근을 원할 때만 [운영 프로필](../templates/current.toml)의 권한 키 3개를 각 OS의 `config.toml` 최상단에 중복 없이 명시하고 다시 `plan`을 실행한다. 기존 권한을 유지하려면 기본 설치를 사용한다.
 - 운영 프로필 복사 중 중단되면 같은 복구 폴더로 다시 `plan`한다. 이미 복사된 외부 스킬 파일이 검증된 원본과 같으면 빠진 파일만 채운다. 수정되거나 일부만 기록된 파일이 있으면 기존 폴더를 별도 보관한 뒤 빈 대상에 다시 설치한다.
 - 로그인·키·개인 대화·메모리·앱이 발급하는 신뢰 값은 옮기지 않는다. `before`에 보관한 로컬 경로와 훅은 새 PC의 경로에 맞게 [선택 훅](../README.md#선택-훅)과 대조한 뒤 직접 신뢰한다. 별도 설치한 프로그램과 게임 환경은 [외부 의존성](dependencies.md)을 따른다.
