@@ -53,7 +53,7 @@ jobs:
         with:
           distribution: Ubuntu-24.04
           wsl-version: '1'
-          additional-packages: git python3 nodejs
+          additional-packages: git python3 curl xz-utils
       - name: Check shell syntax and run the tests on the Linux filesystem
         shell: wsl-bash {0}
         run: |
@@ -61,7 +61,17 @@ jobs:
           command -v wslpath
           command -v pwsh.exe
           git -c safe.directory="$PWD" ls-files -z '*.sh' templates/codex-wsl | xargs -0 -n 1 bash -n
+          # WSL 1 needs a mounted drive for the Windows-home fixtures.
           work=$(mktemp -d)
+          TMPDIR=$(mktemp -d -p "$PWD")
+          export TMPDIR
           git -c safe.directory="$PWD" archive HEAD | tar -x -C "$work"
           cd "$work"
+          # Use the upstream Linux binary. The Ubuntu Node package did not start on WSL 1.
+          node=node-v26.15.0-linux-x64
+          curl -fsSL --retry 3 "https://nodejs.org/dist/v26.15.0/$node.tar.xz" -o "$node.tar.xz"
+          echo "8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6  $node.tar.xz" | sha256sum -c
+          tar -xJf "$node.tar.xz" "$node/bin/node"
+          export PATH="$work/$node/bin:$PATH"
+          node --version
           python3 -B -X utf8 -m unittest discover -s tests -v
