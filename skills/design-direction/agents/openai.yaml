@@ -1,4 +1,4 @@
 interface:
   display_name: "Design Direction"
-  short_description: "프로젝트에 맞는 배색과 구성으로 UI와 문서의 시각적 완성도를 높입니다"
-  default_prompt: "$design-direction 이 프로젝트의 용도와 기존 스타일에 맞게 배색, 서체, 화면 구성을 다듬어 줘."
+  short_description: "글의 구성, GUI의 사용 흐름, 3D 장면과 영상의 연출을 다듬습니다"
+  default_prompt: "$design-direction 기존 스타일의 장점을 살리고 사용자가 고른 기준과 실제 쓰임에 맞춰 구성과 디테일을 다듬은 뒤 직접 확인해 줘."

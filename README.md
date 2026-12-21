@@ -43,7 +43,17 @@ Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청�
 
 ### 디자인을 만들거나 검토할 때
 
-[design-direction](skills/design-direction/SKILL.md)은 화면에서 먼저 보여야 할 정보, 실제 크기의 가독성, 한글 인쇄 결과를 매체별로 확인한다. 확정된 시안은 그대로 따르고 문구나 기능만 수정할 때는 기존 디자인을 보존한다. Figma 시안을 구현하거나 편집 가능한 Figma 파일이 필요한 경우에 해당 전문 도구를 연결한다.
+조작이나 선택이 있는 작업은 [제작 중에 지킬 동작](skills/design-direction/SKILL.md#제작-중에-지킬-동작)을 정하고, 마감 후 같은 경로로 다시 확인한다. 예를 들어 검색 중 숨은 상대를 대조하고 돌아오는 과정이나, 추천을 받은 뒤 조건을 바꿨을 때 남아야 할 정보까지 살핀다.
+
+[design-direction](skills/design-direction/SKILL.md)은 [HTML 글 꾸미기](skills/design-direction/references/publications.md#html-글-꾸미기)에서 원문의 사실과 링크를 지키면서 제목부터 본문까지 주제에 맞게 다시 구성한다. 신청·다운로드가 있으면 [선택 기준](skills/design-direction/references/publications.md#선택-기준과-행동-연결하기)을 먼저 보여 준다. 추천을 건너뛰고 링크부터 찾는 경로도 확인한다. 짧은 요청에도 스킬을 지정하려면 `$design-direction 이 글을 HTML로 예쁘게 꾸며 줘.`처럼 쓴다.
+
+[업무·관리 GUI](skills/design-direction/references/interfaces.md#작업용-gui의-설계-순서)는 사용자가 고른 기준 화면의 구조와 동작에서 시작한다. 여러 문제의 원인과 조치, 다른 항목에 생기는 영향을 함께 보여 준다. 평소에도 어떤 값이 왜 적용됐는지 양쪽 항목에서 확인하고 그 자리에서 바꿀 수 있게 한다. [실제 조작](skills/design-direction/references/interfaces.md#핵심-작업을-끝까지-해-보기)은 검색과 변경, 잘못 바꾼 한 건의 복구까지 확인한 뒤 같은 작업 공간 안에서 시각적으로 다듬는다.
+
+[장면과 움직임](skills/design-direction/references/scenes.md)은 HTML 실시간 장면과 Blender 영상에서 빛과 재질, 접지, 행동 이후 주변 변화, 카메라와 소리를 연결한다. 가장 어색한 순간을 고친 뒤 전후와 최종 재생을 다시 확인한다.
+
+직접 비교한 자료가 있으면 외형과 사용성에서 각각 고른 원본을 대조한다. [재시험](skills/work/references/evaluation.md#개인-비교작을-기준으로-시각-결과를-다시-시험할-때)에서는 과거 선호와 동일 조건으로 새로 제작한 결과를 구분한다. 전역 지침과 디자인 스킬의 제작 절차는 `work`가 비활성인 환경에서도 쓸 수 있다.
+
+확정된 시안은 그대로 따르고 문구나 기능만 수정할 때는 기존 디자인을 보존한다. 실제 크기의 가독성과 한글 인쇄 결과를 매체별로 확인한다. Figma 시안을 구현하거나 편집 가능한 Figma 파일이 필요한 경우에 해당 전문 도구를 연결한다.
 
 [프로젝트 디자인 기준](skills/design-direction/references/system.md)은 기존 컴포넌트와 토큰의 출처를 확인하고, 새 명세가 필요할 때의 예시와 검증 방법을 설명한다. [선택 도구 준비](docs/dependencies.md#디자인-검사-도구)는 각 환경에서 따로 한다.
 

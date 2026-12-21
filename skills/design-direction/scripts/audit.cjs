@@ -52,7 +52,9 @@ async function checkPaste(page, { cover, rows = [], bars = [] }) {
 
   if (cover) {
     const rect = await box(cover);
-    if (rect.y < 0 || rect.y >= await page.evaluate(() => innerHeight))
+    const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    if (rect.y < 0 || rect.y >= viewport.height ||
+        rect.x + rect.width <= 0 || rect.x >= viewport.width)
       throw new Error("Cover outside the first screen.");
   }
   for (const row of rows) {
