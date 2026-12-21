@@ -31,7 +31,7 @@ $sessionOption = if ('--resume' -in $args) { '--resume' } else { '--session-id' 
 $sessionId = $args[[array]::IndexOf($args, $sessionOption) + 1]
 $overrides = ConvertFrom-Json -AsHashtable -InputObject $env:TEST_CONSULT_OVERRIDES
 $init = @{type='system'; subtype='init'; session_id=$sessionId; permissionMode='bypassPermissions';
-    model='claude-opus-5-5'; tools=@('Bash','Read','Edit','Write','Grep','Glob')}
+    model='claude-opus-5-6'; tools=@('Bash','Read','Edit','Write','Grep','Glob')}
 $assistant = @{type='assistant'; session_id=$sessionId; message=@{content=@(
     @{type='tool_use'; name='Read'; id='read-1'; input=@{file_path='fixture.txt'}},
     @{type='tool_use'; name='Glob'; id='glob-1'; input=@{pattern='*.txt'}}
@@ -162,7 +162,7 @@ class Consult(unittest.TestCase):
         self.assertEqual(UUID(response["ReviewId"]), UUID(review_id))
         self.assertEqual(response["Result"], RESULT)
         self.assertEqual(response["Mode"], MODE)
-        self.assertEqual(response["Model"], "claude-opus-5-5")
+        self.assertEqual(response["Model"], "claude-opus-5-6")
         self.assertIn("Write", response["AvailableTools"])
         self.assertCountEqual(response["Tools"], ["Read", "Glob"])
 

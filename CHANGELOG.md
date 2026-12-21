@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-22
+
+### 최종 검수와 감독 모델을 Opus 5.6으로 변경
+
+- [최종 독립 검수](skills/opus-final-review/SKILL.md)와 [단계별 감독·일회성 자문](templates/windows-team/skills/codex-team/SKILL.md)의 모델을 Claude Opus 5.5에서 5.6으로 바꿨다. 기본 추론 강도 XHigh, 최종 검수의 읽기 전용 구성, 감독과 자문의 기존 권한은 그대로다. 같은 강도라도 5.5와 생각하는 양이 다를 수 있다.
+- Windows와 WSL의 Claude Code를 2.1.354 이상으로 올린다. 2.1.353에서도 호출과 XHigh 전달은 되지만 최대 출력을 5.5의 128,000 대신 32,000으로 보내 긴 검수가 잘릴 수 있다. 이때 표준 오류에 나오는 `unrecognized_model` 경고는 검수 결과에 섞이지 않는다.
+
 ## 2026-12-21
 
 ### 높은 목표와 실제 한계 확인

@@ -28,7 +28,7 @@ process { $lines.Add($Brief) }
 end {
     if ($Advisor -eq 'opus') {
         $exe=(Get-Command claude.ps1 -CommandType ExternalScript).Source
-        $model='claude-opus-5-5'
+        $model='claude-opus-5-6'
         $role='독립 검토자로 요구와 근거를 대조하고 회귀 위험, 재현 조건, 영향과 검증법을 중요도순으로 제시한다.'
         $options=@('--print','--model',$model,'--effort',$Effort,'--no-session-persistence','--strict-mcp-config','--tools','','--permission-mode','dontAsk')
     } else {

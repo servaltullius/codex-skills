@@ -17,7 +17,7 @@
 
 기본 Windows 설치에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)가 포함된다. 현재 운영 환경에서는 개인 에이전트만 설치하고 `codex-team`은 비활성화한다.
 
-Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청한 동작을 기준으로 구현과 검증을 마치고 관련 문서와 작업물을 정리한 뒤, [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.5 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
+Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청한 동작을 기준으로 구현과 검증을 마치고 관련 문서와 작업물을 정리한 뒤, [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.6 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
 ### 개선 폭이 열려 있을 때
 
@@ -89,7 +89,7 @@ bash scripts/install-wsl.sh check
 - [interview-me](skills/interview-me/SKILL.md)는 새 기능이나 기존 기능의 개선 방향이 모호할 때 한 번에 한 가지씩 물어 성공 기준과 제외 범위를 정리한다. “전투를 더 묵직하게”, “UI를 더 편하게” 같은 요청이나 반복 수정 후에도 무엇이 아쉬운지 불분명한 경우에 쓴다. 현황 분석·오류 진단·명확한 수정·즉시 실행에는 자동으로 개입하지 않는다. 직접 부르려면 `$interview-me 작업 기록 도구로 뭘 해결하고 싶은지 같이 정리해 줘`처럼 요청한다. [원저작물과 MIT 고지](skills/interview-me/LICENSE-original.txt)
 - [jungbung-voice](skills/jungbung-voice/SKILL.md)는 “이 후기를 징빙이 말투로 고쳐줘”나 “갸짐비 말투로 써주”처럼 요청하면 낱말과 말끝, 호흡을 함께 다듬는다. [게시글 용례](skills/jungbung-voice/references/usage.md)를 참고해 특갤에서는 특붕이·특빙이, 툴챈에서는 툴붕이·틸빙이처럼 호칭을 고른다. 사용자가 지정한 이름, 제보자 소속, 실제 인용과 수치, 실험 조건은 유지한다. 직접 부를 때는 `$jungbung-voice`를 쓴다.
 - [nexus-api](skills/nexus-api/SKILL.md)는 Windows 자격 증명 관리자에 저장한 키로 두 환경에서 Nexus Mods 인증과 API 조회를 수행한다. Windows용 PowerShell 7이 필요하다. 새 PC에서는 [키 등록 절차](docs/recovery.md#nexus-mods-api)를 확인한다.
-- [opus-final-review](skills/opus-final-review/SKILL.md)는 구현과 자체 검증을 마친 뒤 Claude Opus 5.5 XHigh에 읽기 전용 검수를 한 번 요청한다. 해당 환경에 PowerShell 7.3 이상과 로그인된 Claude Code CLI가 필요하다. 외부 검수가 허용된 프로젝트에서 사용한다.
+- [opus-final-review](skills/opus-final-review/SKILL.md)는 구현과 자체 검증을 마친 뒤 Claude Opus 5.6 XHigh에 읽기 전용 검수를 한 번 요청한다. 해당 환경에 PowerShell 7.3 이상과 로그인된 Claude Code CLI 2.1.354 이상이 필요하다. 외부 검수가 허용된 프로젝트에서 사용한다.
 - [skyrim-devbench](skills/skyrim-devbench/SKILL.md)는 MO2 공용 잠금, 실행 소유권과 DevBench 상태를 확인한 뒤 게임 동작을 시험한다. 키보드, 마우스, 휠과 카메라 입력은 [SPS DevBench Controls](https://github.com/servaltullius/SPS-DevBench-Controls)에서 별도 관리한다.
 
 ## 선택 훅
