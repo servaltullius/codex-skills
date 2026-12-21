@@ -11,9 +11,11 @@
 
 ## 작업 기본값
 
-새 프로필은 Windows에서 GPT-6.3 Astra Medium을, WSL에서 GPT-6.3 Astra High를 쓴다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+**[현재 운영 환경 복원](docs/recovery.md#현재-운영-환경-복원)**에는 양쪽 모두 `--current-profile`을 쓴다. Windows는 GPT-6.3 Astra XHigh, WSL은 High다. 두 환경에서 같은 커스텀 스킬 16개를 활성화하고 메모리와 프로젝트 지침은 끈다. 이 옵션은 전체 파일 접근과 요청 시 자동 검토까지 적용하므로 개인 복구 폴더와 설치 대상을 먼저 확인한다.
 
-Windows 앱과 CLI에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)를 설치한다. 일반 보조는 Sol Medium, 복잡한 원인 추적은 Sol XHigh, 고위험 검토는 Astra High로 분담한다. [복구 문서](docs/recovery.md#2-windows-프로필과-스킬-복원)에서 외부 자문 사전 승인과 파세오 설정을 확인할 수 있다.
+기본 설치는 Windows에서 Astra Medium을, WSL에서 High를 쓴다. 장기 작업의 Persistent 모드는 사용자가 선택한다. 기존 프로필의 모델과 추론 강도는 설치기가 보존한다.
+
+기본 Windows 설치에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)가 포함된다. 현재 운영 환경에서는 개인 에이전트만 설치하고 `codex-team`은 비활성화한다.
 
 Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청한 동작을 기준으로 구현과 검증을 마치고 관련 문서와 작업물을 정리한 뒤, [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.5 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
@@ -103,10 +105,10 @@ bash scripts/install-wsl.sh check
 
 ```powershell
 .\scripts\validate.ps1 -WithWsl
-.\scripts\validate.ps1 -WithWsl -Live
+.\scripts\validate.ps1 -WithWsl -Live -CurrentProfile
 ```
 
-첫 명령은 배색 후보와 명암비를 검사하고, 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. PowerShell 7이 있으면 Nexus 헬퍼도 가짜 키로 시험한다. `-Live`는 전체 구성의 실제 설치 상태도 읽는다. 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하거나 실제 Nexus 키를 읽지 않는다.
+첫 명령은 배색 후보와 명암비를 검사하고, 임시 홈에서 설치, 재실행, 설정 보존, 충돌 차단, 링크 복구와 Windows 잠금 스크립트를 검사한다. PowerShell 7이 있으면 Nexus 헬퍼도 가짜 키로 시험한다. `-Live -CurrentProfile`은 현재 운영 구성까지 검사한다. 기존 전체 설치 기준을 검사하려면 `-CurrentProfile`만 빼고, 기본 설치만 했다면 각 설치기의 `check`를 쓴다. 검사는 게임을 실행하거나 실제 Nexus 키를 읽지 않는다.
 
 ## 공개 범위
 

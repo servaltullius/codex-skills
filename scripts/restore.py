@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 import extras
 from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
@@ -61,7 +62,8 @@ class Restore:
         self.saved = self.home / ".codex-skills/backups" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
     def missing(self, issue):
-        self.gaps.append(issue)
+        if issue not in self.gaps:
+            self.gaps.append(issue)
 
     def ready(self, path):
         return path.is_file() or path in self.writes
@@ -111,8 +113,25 @@ class Restore:
         cfg = home / "config.toml"
         original = content(cfg)
         target = build(extras.SIDE, self.args, self.wh, mo2, self.missing, self.ready)
-        if WINDOWS and not original.strip() and not self.args.match_access:
+        if WINDOWS and not original.strip() and not self.args.match_access and not self.args.current_profile:
             target.update(approval_policy="on-request", sandbox_mode="workspace-write")
+        if self.args.current_profile:
+            local = tomllib.loads(original)
+            # Do not silently relax an existing profile that relies on implicit access defaults.
+            for key in ("sandbox_mode", "approval_policy", "approvals_reviewer"):
+                if local and key not in local:
+                    self.missing(f"Existing profile has no explicit {key}")
+            active = (set(OWN) - {"work", "jungbung-voice"}) | set(extras.HOUSE) | {"refactor"}
+            disabled = {e.get("name") or Path(e["path"]).parent.name for e in target["skills"]["config"]}
+            managed = {root / n / "SKILL.md": n for n in active | disabled
+                       for root in (self.home / ".agents/skills", self.home / ".codex/skills")}
+            managed.update({ROOT / "skills" / n / "SKILL.md": n for n in OWN})
+            for entry in local.get("skills", {}).get("config", []):
+                skill = entry.get("name") or managed.get(Path(entry.get("path", "")))
+                if skill in active and entry.get("enabled") is False:
+                    self.missing(f"Active skill disabled: {skill}")
+                elif skill in disabled and entry.get("enabled", True):
+                    self.missing(f"Local skill enabled: {skill}")
         candidate = merge(original, target, self.missing)
         if candidate != original:
             self.file(cfg, candidate.encode("utf-8"), update=True)
@@ -130,13 +149,18 @@ class Restore:
             ):
                 raise ValueError("Use an absolute Windows folder for skyrim_build_root.")
             text = text.replace(r"G:\skyrim-build\<프로젝트>", str(Path(build_root) / "<프로젝트>"), 1)
+        if self.args.current_profile and agents.is_file() and not self.args.replace_guidance and content(agents) != text:
+            self.missing("Existing global guidance differs. Review --replace-guidance.")
         self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
 
     def windows_team(self):
         source = TEMPLATES / "windows-team"
         dest = self.home / ".codex"
-        for rel in ("agents/sol_worker.toml", "agents/sol_deep.toml", "agents/astra_review.toml",
-                    "skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
+        for rel in ("agents/sol_worker.toml", "agents/sol_deep.toml", "agents/astra_review.toml"):
+            self.file(dest / rel, (source / rel).read_bytes())
+        if self.args.current_profile:
+            return
+        for rel in ("skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
                     "skills/codex-team/scripts/consult.ps1"):
             self.file(dest / rel, (source / rel).read_bytes())
         if self.args.auto_consult:
@@ -247,6 +271,8 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home(), help="destination OS home")
     parser.add_argument("--windows-home", type=Path, help="mounted Windows user folder in WSL")
     parser.add_argument("--full", action="store_true", help="include external skills, plugins and local MCPs")
+    parser.add_argument("--current-profile", action="store_true",
+                        help="full restore with unrestricted access, on-request auto review and current skill selection")
     parser.add_argument("--bundle", type=Path, help="root folder for the private companion snapshot")
     parser.add_argument("--mo2-root", help="Windows MO2 directory")
     parser.add_argument("--test-profile", help="optional MO2 test profile hint")
@@ -259,6 +285,10 @@ def main():
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
     args = parser.parse_args()
+    if args.current_profile:
+        if args.match_access or args.auto_consult or args.mode == "snapshot":
+            parser.error("--current-profile conflicts with --match-access, --auto-consult and snapshot.")
+        args.full = True
     if args.guidance_only and (args.mode == "snapshot" or args.full or args.bundle or args.mo2_root
                                or args.test_profile or args.model or args.auto_consult or args.match_access):
         parser.error("--guidance-only cannot be combined with snapshot or environment installation options.")
@@ -278,7 +308,7 @@ def main():
         parser.error("Use a home outside this checkout.")
     task = Restore(args)
     task.plan()
-    if task.errors:
+    if task.errors or (args.current_profile and args.mode == "apply" and task.gaps):
         return 1
     if args.mode == "apply":
         task.apply()

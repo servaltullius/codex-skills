@@ -1,10 +1,9 @@
 ---
 name: skyrim-devbench
 description: >-
-  Skyrim SE/AE 모드의 실제 게임 내 검증과 DevBench MCP 연결 점검. MO2 시험 실행,
-  임시 프로필·INI·모드 변경, SKSE 런타임 확인, 세이브 로드, 메뉴·Papyrus 이벤트·입력·화면
-  재현에 사용한다. Use for Skyrim in-game testing, DevBench checks and shared MO2 test
-  sessions. 파일·레코드 조회만 필요하면 housecarl, CTD 원인 조사는 evidence-debug로 시작한다.
+  Skyrim SE/AE 실게임 검증과 DevBench MCP 연결 점검에 쓴다. 공용 MO2 시험 실행, 임시 프로필·INI·모드 변경,
+  SKSE 런타임 확인, 세이브 로드, 메뉴·Papyrus 이벤트·입력·화면 재현을 다룬다.
+  파일·레코드 조회만 하면 housecarl, CTD 원인 조사는 evidence-debug로 시작한다.
 ---
 
 # Skyrim 게임 내 검증

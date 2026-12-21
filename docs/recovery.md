@@ -21,6 +21,52 @@ bash scripts/install-wsl.sh check --guidance-only
 
 WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 덮어쓰지 않고 중단한다. 기존 파일을 확인해 따로 보관한 뒤 다시 실행한다. 끊어진 링크만 복구할 때는 `apply`에 `--repair-links`를 추가한다. 지침에서 호출하는 [opus-final-review](../skills/opus-final-review/SKILL.md) 스킬과 Claude CLI는 별도로 준비해야 한다.
 
+## 현재 운영 환경 복원
+
+2026-12-21 기준이다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
+
+고정 폴더에서 [Windows 준비](#1-windows에서-준비)를 마치고, 기존 2·3단계의 설치 명령 대신 다음 명령을 사용한다. WSL에도 Linux용 Node.js와 Codex CLI를 준비한다.
+
+**권한을 확인한다.** [운영 프로필](../templates/current.toml)은 Windows와 WSL 모두에 `danger-full-access`, `on-request`, `auto_review`를 지정한다. 파일 접근 제한이 풀리며 승인 검토가 필요한 경우 자동 검토를 사용한다. 모든 작업이 승인된다는 보장은 없다. 외부 자문 사전 승인은 추가하지 않는다.
+
+| 항목 | Windows | WSL |
+| --- | --- | --- |
+| 추론 강도 | XHigh | High |
+| 메모리 사용·생성, 프로젝트 지침 | 끔 | 끔 |
+| 전역 지침, 스킬 설명 | 켬 | Windows와 동일 |
+| 활성 커스텀 스킬 | 저장소 6개, houseCARL 계열 9개, refactor | 같은 16개 |
+| 개인 에이전트 | 3개 유지, codex-team 비활성 | 설치하지 않음 |
+
+Windows PowerShell에서 두 환경을 순서대로 복원한다. `$bundle`은 Windows와 WSL 자료가 모두 들어 있는 폴더이고 `$mo2`는 확인한 MO2 루트다. 복원 전에 각 `plan` 결과를 검토한다.
+
+```powershell
+$options = @('--current-profile', '--bundle', $bundle, '--mo2-root', $mo2)
+.\scripts\install-windows.ps1 plan @options
+.\scripts\install-windows.ps1 apply @options
+.\scripts\install-windows.ps1 check @options
+```
+
+Windows 검사에서 미해결 항목이 없을 때 WSL로 넘어간다.
+
+```powershell
+$previousEncoding = [Console]::OutputEncoding
+try {
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $linuxBundle = wsl.exe --exec wslpath -u $bundle
+    if ($LASTEXITCODE -or !$linuxBundle) { throw 'WSL 경로 변환 실패' }
+} finally { [Console]::OutputEncoding = $previousEncoding }
+wsl.exe --exec bash scripts/install-wsl.sh plan --current-profile --bundle $linuxBundle
+wsl.exe --exec bash scripts/install-wsl.sh apply --current-profile --bundle $linuxBundle
+wsl.exe --exec bash scripts/install-wsl.sh check --current-profile --bundle $linuxBundle
+.\scripts\validate.ps1 -WithWsl -Live -CurrentProfile
+```
+
+- `--current-profile`은 `--full`을 포함한다. `--match-access`, `--auto-consult`, `--guidance-only`, `snapshot`과 함께 쓸 수 없다. Windows의 `refactor`도 같은 복구 폴더의 `wsl/refactor`에서 해시 확인 후 설치한다.
+- 운영 프로필의 `apply`는 `REVIEW`나 `BLOCKED`가 하나라도 있으면 쓰기 전에 중단한다. 기존 설정이 암묵적 권한 기본값을 사용하거나 명시된 값이 다르면 먼저 충돌을 검토한다. 원래 전역 지침을 바꾸려면 [전역 지침만 복원](#전역-지침만-복원)을 따른다.
+- 앱이 먼저 만든 설정에서 `Existing profile has no explicit`이 나오면 기존 `config.toml`을 백업한다. 전체 접근을 원할 때만 [운영 프로필](../templates/current.toml)의 권한 키 3개를 각 OS의 `config.toml` 최상단에 중복 없이 명시하고 다시 `plan`을 실행한다. 기존 권한을 유지하려면 기본 설치를 사용한다.
+- 운영 프로필 복사 중 중단되면 같은 복구 폴더로 다시 `plan`한다. 이미 복사된 외부 스킬 파일이 검증된 원본과 같으면 빠진 파일만 채운다. 수정되거나 일부만 기록된 파일이 있으면 기존 폴더를 별도 보관한 뒤 빈 대상에 다시 설치한다.
+- 로그인·키·개인 대화·메모리·앱이 발급하는 신뢰 값은 옮기지 않는다. `before`에 보관한 로컬 경로와 훅은 새 PC의 경로에 맞게 [선택 훅](../README.md#선택-훅)과 대조한 뒤 직접 신뢰한다. 별도 설치한 프로그램과 게임 환경은 [외부 의존성](dependencies.md)을 따른다.
+
 ## 전체 복원
 
 기존 PC에서 만든 **복구 폴더**와 이 저장소의 같은 시점 커밋을 준비한다. 복구 폴더의 루트에 `windows`, `wsl`, `packages`가 있어야 한다. ZIP으로 보관했다면 먼저 압축을 푼다. 복구 폴더에는 로컬 실행 파일이 있을 수 있다. 신뢰할 수 있는 본인 사본만 사용하고 Git 저장소 밖에 둔다.
@@ -50,7 +96,7 @@ houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본
 
 전체 복원은 양쪽에 [opus-final-review](../skills/opus-final-review/SKILL.md)를 연결하고 Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 전역 지침의 최종 검수는 `codex-team`과 독립적으로 실행된다.
 
-기존 PC처럼 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
+이 절은 기존 팀 구성을 위한 선택 사항이다. 이전 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
 
 - `--auto-consult`는 Windows 개인 프로필의 `~/.codex/auto-consult.txt`에 `opus neon`을 기록한다. 이후 작업에 필요한 코드·로그 발췌를 Claude Opus와 Gemini Neon에 매번 확인 없이 보낼 수 있다. 사전 승인을 해제하려면 파일 내용을 `off`로 바꾼다. 기존 파일은 설치기가 덮어쓰지 않는다.
 - [Opus 감독](../templates/windows-team/skills/codex-team/SKILL.md#작업-전체에-대한-opus-감독)의 Full Access를 명시적으로 승인한 경우에만 위 사전 승인과 함께 Windows 개인 프로필의 `~/.codex/opus-full-access.txt`에 `enabled`를 기록한다. 설치 옵션은 이 파일을 만들지 않는다. 이 파일만 `off`로 바꾸면 일회성 자문은 유지된다. `bypassPermissions`는 파일·명령마다 확인을 받지 않으며 작업 폴더 밖도 기술적으로 접근 가능하다. 프로젝트의 로컬 Claude 설정과 훅도 이 권한으로 실행될 수 있어 신뢰할 수 있는 작업 폴더에서만 사용한다. Claude CLI는 재개용 세션을 로컬에 저장한다.
@@ -106,7 +152,7 @@ codex --version
 기존 파일이 있으면 덮어쓰기 전에 내용을 비교한다. 복구 폴더가 없으면 [구성 요소 목록](../templates/components.json)의 `wsl.refactor`에서 원본 위치를 확인한다. 목록에 기록된 해시는 파일의 상대 경로까지 포함한 폴더 기준이다.
 
 1. **WSL**에서 `~/.agents/skills/refactor/SKILL.md`를 확인한다. 위의 `--bundle` 복원을 마쳤다면 이 파일을 그대로 쓴다. 이 스킬만 복원하려면 `~/.agents/skills/refactor` 폴더를 만들고 복구 폴더의 `wsl/refactor/SKILL.md`를 복사한다.
-2. **Windows**에서는 `%USERPROFILE%\.agents\skills\refactor` 폴더를 만들고 WSL에서 확인한 `SKILL.md`를 복사한다. Windows 설치기는 이 스킬을 따로 설치하지 않는다.
+2. **Windows**에서 운영 프로필을 복원했다면 이미 설치돼 있다. 수동 복원 시 `%USERPROFILE%\.agents\skills\refactor` 폴더를 만들고 WSL에서 확인한 `SKILL.md`를 복사한다.
 3. 각 환경의 `~/.codex/config.toml`에서 `name = "refactor"`와 `enabled = false`가 함께 있는 `[[skills.config]]` 항목만 삭제한다. 해당 항목이 없으면 설정을 그대로 둔다.
 4. Windows와 WSL에서 각각 `codex debug prompt-input`을 실행해 스킬 목록에 `refactor` 설명이 한 번씩 표시되는지 확인한다.
 
@@ -149,11 +195,23 @@ pwsh.exe -NoProfile -NonInteractive -File $nx check
 ```powershell
 $next = Join-Path $HOME ("CodexRecovery\" + (Get-Date -Format yyyyMMdd-HHmmss))
 .\scripts\install-windows.ps1 snapshot --bundle $next
-$linuxNext = wsl.exe --exec wslpath -u $next
+$previousEncoding = [Console]::OutputEncoding
+try {
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $linuxNext = wsl.exe --exec wslpath -u $next
+    if ($LASTEXITCODE -or !$linuxNext) { throw 'WSL 경로 변환 실패' }
+} finally { [Console]::OutputEncoding = $previousEncoding }
 wsl.exe --exec bash scripts/install-wsl.sh snapshot --bundle $linuxNext
 python scripts\fetch-deps.py $next
+python scripts\fetch-deps.py $next --check
+.\scripts\install-windows.ps1 check --current-profile --bundle $next
+wsl.exe --exec bash scripts/install-wsl.sh check --current-profile --bundle $linuxNext
 git rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $next 'commit.txt')
 ```
+
+같은 시점의 설치 원본도 보관하려면 변경 사항을 커밋하고 작업 트리가 깨끗한 상태에서 `git checkout-index --all --prefix="$($next.Replace('\','/'))/source/"`를 실행한다. 복구 폴더 전체를 ZIP으로 보관할 때는 ZIP을 폴더 밖에 만들고 SHA-256을 별도로 기록한다. 예전 백업은 당시의 저장소 버전과 함께 유지한다.
+
+선택 사항인 `before`는 자동 생성하지 않는다. 이전 경로와 훅 등을 대조하려면 `$next\before`를 만들고 민감한 값이 없는지 확인한 Windows의 `~/.codex-skills/paths.json`, `~/.codex/hooks.json`, `~/.codex/AGENTS.md`를 복사한다. 기존 WSL 실행기도 보관하려면 `~/.local/bin/codex`를 `before/codex-wsl`로 복사한다.
 
 `snapshot`은 기준 환경의 명시된 구성 요소가 모두 있어야 한다. 이미 존재하는 백업 폴더는 덮어쓰지 않는다. 파일은 플랫폼별 `sha256.json`과 [저장소의 구성 요소 해시](../templates/components.json)를 모두 대조한다. 업데이트가 있었다면 변경된 출처와 파일을 확인한 뒤 저장소의 해시도 함께 갱신한다. `paths.json`과 별도 프로젝트 지침은 필요할 때 개인 보관소에 따로 저장한다. 새 백업은 별도 저장 장치에도 보관한다.
 

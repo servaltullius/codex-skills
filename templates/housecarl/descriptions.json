@@ -1,0 +1,9 @@
+{
+  "mutagen-reference": "Skyrim 레코드(ARMO, WEAP, MGEF, NPC_ 등)를 읽거나 수정·패치하기 전에 쓴다. Mutagen 스키마와 xEdit 시그니처, 필드·타입·개수·쓰기 가능 여부·열거값을 확인한다. 특정 플러그인의 실제 값 조회는 housecarl을 쓴다.",
+  "open-animation-replacer": "Open Animation Replacer(OAR) 조건·우선순위 작성·검토, 모션 미재생·승자 판정, DAR 폴더 변환 전에 쓴다. OAR 3.0.0 config.json·user.json, _conditions.txt와 무기·키워드·퍽·종족 조건을 다룬다. HKX·Nemesis·FNIS 및 레코드 편집은 제외한다.",
+  "papyrus-reference": "Papyrus .psc 소스를 읽거나 수정하기 전, 함수 호출 추가·변경 및 식별자·타입 컴파일 오류 조사에 쓴다. 바닐라·SKSE·플러그인 API의 함수·이벤트·속성 시그니처와 인자 순서·기본값·반환형을 확인한다. 실제 소스 조회와 컴파일은 별도다.",
+  "skse-plugin-authoring": "SKSE 플러그인 DLL의 기존 C++ 소스를 읽거나 작성·수정·빌드·검토하기 전에 쓴다. CommonLibSSE-NG, 네이티브 Papyrus 함수 등록, BSTEventSink, 훅·트램펄린·Address Library, SE·AE·VR 호환을 다룬다. ESP·PSC만 다루면 제외한다.",
+  "skypatcher-authoring": "SkyPatcher 8.0.1 INI 작성·검토와 패치 미적용 조사 전에 쓴다. ESP 없이 무기·방어구·NPC·레벨 목록의 필드를 바꾸거나 상자에 아이템을 넣을 때 필터와 Plugin.esp|FormID를 확인한다. NPC 배포는 SPID, 아이템 키워드는 KID를 쓴다.",
+  "spid-authoring": "SPID 7.3.0 _DISTR.ini 작성·검토와 NPC 배포 실패 조사 전에 쓴다. 단일 NPC 또는 팩션·종족·레벨·특성별로 주문·퍽·아이템·키워드·의상·팩션을 배포한다. 아이템 키워드는 KID, 레코드 자체 필드 편집은 SkyPatcher를 쓴다.",
+  "texture-reference": "Skyrim SE NIF의 텍스처 슬롯 용도·누락·오류·무해 여부를 판정하기 전에 쓴다. 셰이더 종류·플래그·True PBR에 따라 실제 읽는 슬롯과 TX00–TX07 대응을 확인한다. NifScan이 지적하는 미지원 DDS 형식(R5G6B5, X1R5G5B5)도 다룬다."
+}

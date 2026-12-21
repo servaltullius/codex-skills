@@ -9,32 +9,32 @@
       "sha256": "80cc2072b34849f1cc3de64e84fed7fa4c31db056f325acb7c45145d7ebde39d"
     },
     "mutagen-reference": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/mutagen-reference",
-      "sha256": "e6ad6fc93c08a1b78c32a6ebfd00e116920e13e8c8a374aa6806b063591b6fa1"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/mutagen-reference + templates/housecarl/descriptions.json",
+      "sha256": "84f049b60e94a7512d6ba62bc25e627797c34748a0433cf772c1fd8b7100eb7b"
     },
     "open-animation-replacer": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/open-animation-replacer",
-      "sha256": "d2d937a1d3093a6fe4b4b787b462cc4ba687717e45f0540c17a2f062e5dfae4c"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/open-animation-replacer + templates/housecarl/descriptions.json",
+      "sha256": "5389e606a7f1d058afe861cddc79fd3fda13085628a1ef93c784c263ffa75b6c"
     },
     "papyrus-reference": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/papyrus-reference",
-      "sha256": "a96a51cbfc2c3cc97f05c379e312e2dc08050736ab7d132ccfbe0d4d2dec1e33"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/papyrus-reference + templates/housecarl/descriptions.json",
+      "sha256": "4dad45ea41eeb0875b6ebb70ba2ec7f31dfda7e8b0f3fc2290c5e714c8be24e7"
     },
     "skse-plugin-authoring": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skse-plugin-authoring",
-      "sha256": "71dffcdf768cf69df710622dd089c727c7e45de65cd83f92aa05c26d4b7c2d2b"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skse-plugin-authoring + templates/housecarl/descriptions.json",
+      "sha256": "2ac92b92dc8b4ed4a8180beae7c3079017e390915886cddd77013509fa488431"
     },
     "skypatcher-authoring": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skypatcher-authoring",
-      "sha256": "945f36129a22b09218f1a36c55ed4fc731d10cd71ff008853264bf971418e4c7"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/skypatcher-authoring + templates/housecarl/descriptions.json",
+      "sha256": "e314bbf29ff529f0de328a08e696e0329c4d948e73e4f2261697ee3656616c5e"
     },
     "spid-authoring": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/spid-authoring",
-      "sha256": "4be1753767df9fce08409618f0615a3d90f777081ccfa73026b469abff953b0c"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/spid-authoring + templates/housecarl/descriptions.json",
+      "sha256": "277da23bd149b0ff029694e58f5c8aca4047eab9d6844e0a4f0d4c850c04ec31"
     },
     "texture-reference": {
-      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/texture-reference",
-      "sha256": "a63ef82c64c9a478de8ca3c5f65f57e1777d3309464dbc7c29e229cb21aa8f26"
+      "source": "Avick3110/houseCARL@v2.2.3/houseCARL-2.2.3.zip/houseCARL/housecarl/skills/texture-reference + templates/housecarl/descriptions.json",
+      "sha256": "3951bbce02c8c7000eafe064ac8873915e8bc26467c46f4f21387e7d13c73093"
     },
     "cua-driver": {
       "source": "trycua/cua (cua-driver 0.73.1)",

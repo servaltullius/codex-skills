@@ -82,6 +82,16 @@ def build(name, args, wh, mo2, missing, ready):
             result.update(template("plugins"))
             disabled.append(wh / ".codex/skills/karpathy-guidelines/SKILL.md")
         result["skills"] = {"config": [{"path": str(path), "enabled": False} for path in disabled]}
+    if args.current_profile:
+        current = template("current")
+        for key, value in current["common"].items():
+            if isinstance(value, dict):
+                result.setdefault(key, {}).update(value)
+            else:
+                result[key] = value
+        result["model_reasoning_effort"] = current[name]["model_reasoning_effort"]
+        entries = result.setdefault("skills", {}).setdefault("config", [])
+        entries.extend({"name": skill, "enabled": False} for skill in current[name]["disabled_skills"])
     if args.full:
         if not mo2:
             missing("MO2 root (--mo2-root on Windows)")
@@ -127,12 +137,13 @@ def merge(original, wanted, report):
             elif address == ("skills", "config"):
                 entries = old.setdefault(key, [])
                 for item in value:
-                    match = next((e for e in entries if e.get("path") == item["path"]), None)
-                    if match is None:
+                    field = "path" if "path" in item else "name"
+                    matches = [e for e in entries if e.get(field) == item[field]]
+                    if not matches:
                         entries.append(item)
-                        suffix.append("[[skills.config]]\npath = " + literal(item["path"]) + "\nenabled = false")
-                    elif match.get("enabled", True):
-                        report("Local skill enabled: " + item["path"])
+                        suffix.append(f"[[skills.config]]\n{field} = {literal(item[field])}\nenabled = false")
+                    elif any(e.get("enabled", True) for e in matches):
+                        report("Local skill enabled: " + item[field])
             elif key not in old:
                 old[key] = value
                 additions.append(literal(key) + " = " + literal(value))

@@ -1,11 +1,9 @@
 ---
 name: interview-me
 description: >-
-  “이 모드에 어떤 기능을 추가하면 좋을까?”처럼 방향이 열린 기능 추천 요청에는 명시적인 인터뷰 요청이 없어도 제안 전에 이 스킬을 읽는다.
-  “인터뷰해 줘”, “질문해서 정리해 줘”, 새 도구 기획·기존 시스템 개선의 목표가 모호할 때,
-  “전투를 더 묵직하게”, “UI를 더 편하게” 같은 감각·사용성 요청, 반복 수정 후 불만의 이유가 불분명할 때도 쓴다.
-  현황 분석, 오류 진단, 명확한 수정, 설명, 단순 변환, 즉시 실행 요청에는 자동으로 쓰지 않는다.
-  Clarify ambiguous product intent one question at a time before committing to a solution.
+  “이 모드에 어떤 기능을 추가하면 좋을까?”처럼 열린 기능 추천은 인터뷰 요청이 없어도 제안 전에 읽는다.
+  인터뷰·질문 요청, 목표가 모호한 기획·개선, “전투를 더 묵직하게” 같은 감각·사용성 요구, 반복 수정 후 이유가 불분명한 불만에 한 번에 하나씩 묻는다.
+  현황 분석·오류 진단·명확한 수정·설명·단순 변환·즉시 실행에는 자동 적용하지 않는다.
 metadata:
   origin: "Adapted from addyosmani/agent-skills 1d32b88, skills/interview-me (MIT), via the Korean interview-me skill."
 ---

@@ -1,0 +1,25 @@
+# Opt-in restoration only. Keep the normal installer defaults independent.
+[common]
+project_doc_max_bytes = 0
+sandbox_mode = "danger-full-access"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+
+[common.features]
+memories = false
+omit_skill_descriptions = false
+
+[common.memories]
+generate_memories = false
+use_memories = false
+
+[windows]
+model_reasoning_effort = "xhigh"
+disabled_skills = ["codex-team", "cua-driver", "jungbung-voice", "paseo", "paseo-handoff", "paseo-help", "work"]
+
+[wsl]
+model_reasoning_effort = "high"
+disabled_skills = [
+    "architecture-designer", "browser", "changelog-automation", "code-review-workflows",
+    "codeagent", "electron", "harness", "jungbung-voice", "tailwind-design-system", "work",
+]

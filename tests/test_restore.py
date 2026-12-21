@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -16,10 +17,86 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import extras
 import prepare_housecarl
-from profiles import WINDOWS, house_server, merge, template
+from profiles import WINDOWS, build, house_server, merge, template
 
 
 class TestFiles(unittest.TestCase):
+    def test_discovery_descriptions(self):
+        descriptions = json.loads((ROOT / "templates/housecarl/descriptions.json").read_text(encoding="utf-8"))
+        for name in ("design-direction", "skyrim-devbench", "interview-me"):
+            header = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+            value = header.split("description: >-\n", 1)[1].partition("\nmetadata:")[0]
+            descriptions[name] = " ".join(value.split())
+        self.assertEqual(len(descriptions), 10)
+        for name, value in descriptions.items():
+            self.assertTrue(0 < len(value) <= 200, name)
+            self.assertNotIn("\n", value)
+
+    def test_current_profile(self):
+        args = SimpleNamespace(current_profile=True, model=None, full=True, match_access=False)
+        for side in ("windows", "wsl"):
+            with self.subTest(side=side), patch("profiles.servers", return_value={}):
+                profile = build(side, args, Path("home"), None, lambda _: None, lambda _: False)
+                reports = []
+                initial = "# keep\n[features]\nother = true\n"
+                text = merge(initial, profile, reports.append)
+                self.assertEqual(merge(text, profile, reports.append), text)
+                self.assertEqual(reports, [])
+                parsed = tomllib.loads(text)
+                self.assertEqual(parsed["model_reasoning_effort"], "xhigh" if side == "windows" else "high")
+                self.assertEqual(parsed["sandbox_mode"], "danger-full-access")
+                self.assertEqual(parsed["approval_policy"], "on-request")
+                self.assertEqual(parsed["approvals_reviewer"], "auto_review")
+                self.assertEqual(parsed["project_doc_max_bytes"], 0)
+                self.assertTrue(parsed["features"]["other"])
+                self.assertIs(parsed["features"]["omit_skill_descriptions"], False)
+                self.assertIs(parsed["features"]["memories"], False)
+                self.assertEqual(parsed["memories"], {"generate_memories": False, "use_memories": False})
+                entries = parsed["skills"]["config"]
+                disabled = {e["name"] if "name" in e else Path(e["path"]).parent.name
+                            for e in entries if e["enabled"] is False}
+                expected = ({"codex-team", "cua-driver", "karpathy-guidelines", "paseo-advisor",
+                             "paseo-committee", "paseo-plugin", "paseo", "paseo-handoff", "paseo-help"}
+                            if side == "windows" else set(extras.LINUX) - {"refactor"})
+                self.assertEqual(disabled, expected | {"jungbung-voice", "work"})
+                self.assertEqual(len(entries), len(disabled))
+
+    def test_named_skill_conflict(self):
+        original = '[[skills.config]]\nname = "work"\nenabled = true\n'
+        target = {"skills": {"config": [{"name": "work", "enabled": False},
+                                         {"name": "codex-team", "enabled": False}]}}
+        reports = []
+        result = merge(original, target, reports.append)
+        self.assertEqual(reports, ["Local skill enabled: work"])
+        self.assertEqual(tomllib.loads(result)["skills"]["config"],
+                         [{"name": "work", "enabled": True}, {"name": "codex-team", "enabled": False}])
+
+    def test_refactor_backup_checks_both_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "refactor"
+            skill.mkdir()
+            entry = skill / "SKILL.md"
+            entry.write_bytes(b"original")
+            (skill / "alpha.md").write_bytes(b"another")
+            digest = extras.fingerprint(skill, side="wsl")
+            self.assertNotEqual(digest, extras.fingerprint(skill, side="windows"))
+            manifest = root / "sha256.json"
+            manifest.write_text(json.dumps({"refactor": digest}))
+            (root / "components.json").write_text(json.dumps({"wsl": {"refactor": {"sha256": digest}}}))
+
+            def verify():
+                return dict(extras.verified_sources(root, root, side="wsl", keys=["refactor"]))
+
+            with patch.object(extras, "TEMPLATES", root):
+                self.assertEqual(verify(), {"refactor": skill})
+                entry.write_bytes(b"other")
+                with self.assertRaisesRegex(ValueError, "integrity"):
+                    verify()
+                manifest.write_text(json.dumps({"refactor": extras.fingerprint(skill, side="wsl")}))
+                with self.assertRaisesRegex(ValueError, "changed since"):
+                    verify()
+
     def test_skills(self):
         for skill in (ROOT / "skills").iterdir():
             if not skill.is_dir():
@@ -54,10 +131,8 @@ class TestFiles(unittest.TestCase):
     def test_component_inventory(self):
         data = json.loads((ROOT / "templates/components.json").read_text(encoding="utf8"))
         self.assertEqual(set(data[extras.SIDE]), set(extras.targets(Path.home())))
-        if WINDOWS:
-            # The private Windows inventory uses Windows path ordering.
-            self.assertEqual(extras.fingerprint(ROOT / "templates/housecarl/housecarl"),
-                             data["windows"]["housecarl"]["sha256"])
+        self.assertEqual(extras.fingerprint(ROOT / "templates/housecarl/housecarl", side="windows"),
+                         data["windows"]["housecarl"]["sha256"])
         for side in data.values():
             for item in side.values():
                 self.assertRegex(item["sha256"], "^[0-9a-f]{64}$")
@@ -94,7 +169,8 @@ class HouseCarl(unittest.TestCase):
                 for name in extras.HOUSE:
                     if name != "housecarl":
                         z.writestr(base + f"skills/{name}/SKILL.md",
-                                   f"---\nname: {name}\ncompatibility: >-\n  note\n---\nbody\n")
+                                   f"---\nname: {name}\ndescription: >-\n  old\n  wording\n"
+                                   "compatibility: >-\n  note\n---\nbody\n")
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             templates = Path(tmp) / "templates"
             shutil.copytree(ROOT / "templates/housecarl", templates / "housecarl")
@@ -122,6 +198,12 @@ class HouseCarl(unittest.TestCase):
                 self.assertEqual(exe.read_bytes(), b"new")
                 self.assertEqual({p.name for p in skills.iterdir()}, set(extras.HOUSE))
                 self.assertTrue((skills / "texture-reference/SKILL.md").is_file())
+                descriptions = json.loads((templates / "housecarl/descriptions.json").read_text(encoding="utf-8"))
+                self.assertEqual(set(descriptions), set(extras.HOUSE) - {"housecarl", "kid-authoring"})
+                for name, description in descriptions.items():
+                    content = (skills / name / "SKILL.md").read_text(encoding="utf-8")
+                    self.assertIn(f"\ndescription: >-\n  {description}\nmetadata:", content)
+                    self.assertTrue(content.endswith("\n---\nbody\n"))
                 self.assertIn(b"metadata:\n  compatibility: >-\n    note",
                               (skills / "texture-reference/SKILL.md").read_bytes())
                 self.assertIn(b"body", (skills / "kid-authoring/guide.md").read_bytes())
@@ -174,6 +256,53 @@ class Install(unittest.TestCase):
         else:
             self.assertTrue((self.home / ".codex/AGENTS.md").is_symlink())
             self.assertTrue(os.access(self.home / ".local/bin/codex", os.X_OK))
+
+    def test_interrupted_skill_resume(self):
+        from restore import Restore
+        task = Restore(SimpleNamespace(home=self.home, windows_home=self.base))
+        src = self.base / "verified"
+        dest = self.home / ".agents/skills/example"
+        src.mkdir()
+        dest.mkdir(parents=True)
+        (src / "SKILL.md").write_bytes(b"main")
+        (src / "other.md").write_bytes(b"reference")
+        existing = dest / "other.md"
+        existing.write_bytes(b"user edit")
+        extras.resume_skill(task, "example", src, dest)
+        self.assertTrue(task.gaps)
+        self.assertFalse(task.writes)
+        self.assertEqual(existing.read_bytes(), b"user edit")
+        task.gaps.clear()
+        existing.write_bytes(b"reference")
+        extras.resume_skill(task, "example", src, dest)
+        self.assertFalse(task.gaps)
+        self.assertEqual(set(task.writes), {dest / "SKILL.md"})
+        task.apply()
+        self.assertEqual(extras.fingerprint(dest), extras.fingerprint(src))
+        task.writes.clear()
+        extras.resume_skill(task, "example", src, dest)
+        self.assertFalse(task.writes)
+
+    def test_current_profile_conflicts_never_install(self):
+        for flag in ("--match-access", "--auto-consult", "--guidance-only"):
+            self.run_cli("apply", "--current-profile", flag, expected=2)
+        self.run_cli("snapshot", "--current-profile", "--bundle", str(self.base / "snap"), expected=2)
+        self.assertFalse(self.home.exists())
+        self.run_cli("apply", "--current-profile", expected=1)
+        self.assertFalse(self.home.exists())
+        cfg = self.home / ".codex/config.toml"
+        cfg.parent.mkdir(parents=True)
+        original = b'sandbox_mode = "workspace-write"\n[[skills.config]]\nname = "refactor"\nenabled = false\n'
+        original += ('[[skills.config]]\npath = ' + json.dumps(str(self.home / ".agents/skills/work/SKILL.md"))
+                     + '\nenabled = true\n').encode()
+        cfg.write_bytes(original)
+        output = self.run_cli("apply", "--current-profile", expected=1)
+        self.assertIn("Active skill disabled: refactor", output)
+        self.assertIn("Local skill enabled: work", output)
+        self.assertIn("Local override: sandbox_mode", output)
+        self.assertIn("no explicit approvals_reviewer", output)
+        self.assertEqual(cfg.read_bytes(), original)
+        self.assertFalse((self.home / ".agents").exists())
 
     @unittest.skipUnless(WINDOWS, "Windows personal agents and consultation")
     def test_team(self):

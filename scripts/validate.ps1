@@ -1,8 +1,9 @@
-param([switch]$WithWsl, [switch]$Live)
+param([switch]$WithWsl, [switch]$Live, [switch]$CurrentProfile)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $repo
 try {
+    $profileOptions = if ($CurrentProfile) { '--current-profile' } else { '--full' }
     & python.exe -B -X utf8 -m unittest discover -s tests -v
     if ($LASTEXITCODE) { throw 'Windows tests failed.' }
     $validator = Join-Path $HOME '.codex\skills\.system\skill-creator\scripts\quick_validate.py'
@@ -21,14 +22,14 @@ try {
         if ($issues.Count) { throw "PowerShell parse failed: $($file.Name)" }
     }
     if ($Live) {
-        & python.exe -B -X utf8 scripts/restore.py check --full
+        & python.exe -B -X utf8 scripts/restore.py check $profileOptions
         if ($LASTEXITCODE) { throw 'Windows configuration needs review.' }
     }
     if ($WithWsl) {
         & wsl.exe --exec python3 -B -X utf8 -m unittest discover -s tests -v
         if ($LASTEXITCODE) { throw 'WSL tests failed.' }
         if ($Live) {
-            & wsl.exe --exec bash scripts/install-wsl.sh check --full
+            & wsl.exe --exec bash scripts/install-wsl.sh check $profileOptions
             if ($LASTEXITCODE) { throw 'WSL configuration needs review.' }
         }
     }

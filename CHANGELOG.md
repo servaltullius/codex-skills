@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-21
+
+- Windows 데스크톱의 Skyrim 세션 두 곳에서 설명이 잘렸던 스킬 10개의 사용 조건과 제외 범위를 140~196자로 정리했다. 저장소 스킬 3개와 [houseCARL 전문 스킬 7개](templates/housecarl/descriptions.json)의 본문은 유지했다. 양쪽 CLI 입력에서 활성 스킬 16개의 설명 전문을 확인했다. 데스크톱에서의 자동 선택률 변화는 [기존 측정 기준](docs/skill-selection.md)에 따라 후속 세션에서 비교한다.
+- [현재 운영 환경 복원](docs/recovery.md#현재-운영-환경-복원)에 `--current-profile`을 추가했다. Windows와 WSL의 별도 테스트 홈에서 복원한 16개 스킬의 파일 250개와 권한·메모리·스킬 설정이 실제 환경과 일치했다. 재적용 시 파일과 링크 변경은 없었다. 중단된 복원은 이미 복사된 외부 스킬 파일을 대조한 뒤 누락된 파일만 채운다. 기존 설치 방식과 전역 지침은 유지했다.
+
 ## 2026-12-19
 
 - Windows와 WSL이 공유하는 [전역 지침](templates/AGENTS.md)을 현재 사용 중인 내용으로 갱신했다. [`--guidance-only`](docs/recovery.md#전역-지침만-복원)로 Windows 지침과 WSL 링크만 복원할 수 있다.

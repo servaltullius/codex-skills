@@ -18,6 +18,7 @@ ARCHIVE_SHA256 = "9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9
 def adapt_skills(skills):
     # 2.2.3 ships eight specialist skills, without the old Codex entry point.
     local = TEMPLATES / "housecarl"
+    descriptions = json.loads((local / "descriptions.json").read_text(encoding="utf-8"))
     shutil.copytree(local / "housecarl", skills / "housecarl")
     kid = skills / "kid-authoring"
     entry = kid / "SKILL.md"
@@ -29,6 +30,14 @@ def adapt_skills(skills):
         text = path.read_text(encoding="utf-8")
         header, end, body = text.partition("\n---\n")
         prefix, key, value = header.partition("\ncompatibility:")
+        name = path.parent.name
+        if name in descriptions:
+            # Only the pinned release's folded description may be replaced.
+            start, field, old = prefix.partition("\ndescription: >-\n")
+            if (not end or not key or not field or start != f"---\nname: {name}"
+                    or not all(line.startswith("  ") for line in old.splitlines())):
+                raise ValueError(f"Unexpected description layout: {name}")
+            prefix = start + field + "  " + descriptions[name]
         if key:
             notes = indent("compatibility:" + value, "  ")
             path.write_text(prefix + "\nmetadata:\n" + notes + end + body,
