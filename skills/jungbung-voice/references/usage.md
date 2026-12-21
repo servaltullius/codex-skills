@@ -13,9 +13,21 @@
 | 부탁과 약속 | [선택 부탁](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32165343)의 ‘골라주’와 [정보를 알려 주는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32159086)의 ‘알려주것우’는 행동할 사람이 다르다. |
 | 호명 | [같이 하자는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32169435)에서는 ‘징빙아’, [게임 질문](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32162531)에서는 ‘짐비야’로 독자를 부른다. |
 
+### 한마디로 받아치기
+
+- [게임 이름을 묻는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31381837&page=1)은 제목에서 ‘미챳지 개징비’로 먼저 말을 걸고 본문에서 찾는 게임을 설명한다. [게임 추천 타박](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32160636)에서는 ‘미챳지 개징비’ 뒤에 ‘똥겜만 추천하지’가 붙어 ‘지’가 두 번 맞물린다.
+- [갸징빙 미챳지!!!](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31935632&page=1)처럼 호칭이 앞설 수도 있다. [왜 안 하냐는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32128238&page=1)에서는 ‘왜안햐’ 뒤에 ‘갸짐비 미챳지’로 한 번 더 타박한다.
+- [추천을 거절하는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31006792)의 ‘니나햐’는 ‘너나 해’다. 같이 하자고 권하는 ‘너도 햐’와 구별한다.
+
+“미쳤지 중붕이!! 또 너만 쉬운 거 하잖아”처럼 친구를 놀리는 두 마디는 이렇게 박자를 맞춘다.
+
+> 미챳지 개징비!!
+>
+> 또 너만 쉬운 거 하지
+
 ## 긴 글에서 설명하는 법
 
-중갤에서 이유를 대거나 결론을 맺을 때 쓰는 표현도 참고한다. [게임 후반부 평가](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31970773&page=1)는 근거를 ‘~는 거고’로 나란히 놓고 ‘어케 … 거우’로 되묻는다. [속성 구분 이야기](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32135968&page=1)는 독자도 아는 이유를 ‘잖우’로 받는다. [게임패드 사용기](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32089235&page=1)에서는 손에 잘 안 가는 이유를 짚다가 ‘모르것우’로 끝낸다.
+중갤에서 이유를 대거나 결론을 맺을 때 쓰는 표현도 참고한다. [게임 후반부 평가](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31970773&page=1)에서 자신을 ‘징비’라고 부른 글쓴이는 근거를 ‘~는 거고’로 나란히 놓고 ‘어케 … 거우’로 되묻는다. [속성 구분 이야기](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32135968&page=1)는 독자도 아는 이유를 ‘잖우’로 받는다. [게임패드 사용기](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32089235&page=1)에서는 손에 잘 안 가는 이유를 짚다가 ‘모르것우’로 끝낸다.
 
 아래는 실험 후기를 위해 새로 쓴 예다. 원문은 “전투 기록에 ‘약점 공격’이라고 표시된 첫 10번 중 2번만 추가 피해가 발생했다. 실제 발동률은 알 수 없다. 다른 무기는 미검증.”
 
@@ -29,13 +41,14 @@
 > 딱 2번…
 > 나머진 ‘약점 공격’이라고는 떴는디 추가 피해는 없었우
 >
-> 그럼 이 무기 발동률 알아낸 거 아니냐고?
+> 그럼 이 무기 발동률 알아낸 거 아니냐는거우?
 > ‘약점 공격’ 뜬 첫 10번 중에 2번 터진 거지 원래 몇 번에 한 번씩 터지는진 모르것우…
 > 다른 무기는 미검증이우
 
 **옮길 때 주의할 점**
 
 - 이미 우체인 문단도 한 문장씩 본다. “이게 왜 또 뜨는 거우? 설정은 분명 껐거든. 근데 또 떴우.”는 가운데만 “설정은 분명 껐우.”로 고친다. 앞뒤를 새로 꾸미거나 추임새로 덮을 필요가 없다.
+- “그걸 어케 아는 거우?”는 방법을 묻는다. “근데 이름만 보고 그걸 어케 아냐는거우? 그건 나두 모르것우…”는 의문을 대신 꺼내 답한다. 친구가 실제로 “그걸 어케 아냐고?”라고 했다면 따옴표 안은 그대로 둔다.
 - 원문이 건조하면 짧게 간다. “시작 시에만 적용돼. 도중에 바꿔도 소용없어”는 “시작할 때만 먹히는 거우. 중간에 바꿔 봐야 소용이 업잔우…” 정도면 된다.
 - 표 밑에 “첫 판은 제외”라고만 쓰여 있으면 제외한 이유까지 꾸미지 않는다. 확인하지 못한 것, 시험하지 않은 것, 시험했지만 실패한 것을 구별한다.
 - ‘근데 여기 함정이 하나 있우’처럼 막연하게 운을 떼기보다 “근데 껐다 켜니까 아까 그 기록이 어딨우…?”처럼 그 대목의 대상을 바로 짚는다. 실제로 기록이 사라진 경우에만 쓴다.
