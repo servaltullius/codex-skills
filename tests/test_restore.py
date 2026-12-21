@@ -334,6 +334,31 @@ class Install(unittest.TestCase):
         self.run_cli("apply")
         self.assertEqual((handoff / "agents/openai.yaml").read_bytes(), b"custom")
 
+    @unittest.skipUnless(WINDOWS, "Windows personal agents and consultation")
+    def test_current_profile_reports_stale_team(self):
+        team = self.home / ".codex/skills/codex-team"
+        absent = self.run_cli("plan", "--current-profile")
+        self.assertNotIn("codex-team", absent)
+        shutil.copytree(ROOT / "templates/windows-team/skills/codex-team", team)
+        for path in (p for p in team.rglob("*") if p.is_file()):
+            data = path.read_bytes()
+            lines = data.replace(b"\r\n", b"\n")
+            path.write_bytes(lines if data != lines else lines.replace(b"\n", b"\r\n"))
+        self.assertEqual(self.run_cli("plan", "--current-profile"), absent, "line endings are not a change")
+        script = team / "scripts/consult.ps1"
+        script.write_bytes(b"old")
+        stale = self.run_cli("plan", "--current-profile")
+        self.assertEqual([line for line in stale.splitlines() if "codex-team" in line], [f"KEEP existing {script}"])
+        # The skill is off in this profile, so the notice must not add a pending, review or blocked item.
+        self.assertEqual(stale.splitlines()[-1], absent.splitlines()[-1])
+        self.assertEqual(script.read_bytes(), b"old")
+        import msvcrt
+        with script.open("rb") as held:
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 3)
+            locked = self.run_cli("plan", "--current-profile")
+        self.assertIn(f"KEEP existing {script} (not compared", locked)
+        self.assertEqual(locked.splitlines()[-1], absent.splitlines()[-1])
+
     def test_preserve_local(self):
         home = self.home / ".codex"
         home.mkdir(parents=True)

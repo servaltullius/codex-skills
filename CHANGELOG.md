@@ -35,6 +35,10 @@
 - [최종 독립 검수](skills/opus-final-review/SKILL.md)와 [단계별 감독·일회성 자문](templates/windows-team/skills/codex-team/SKILL.md)의 모델을 Claude Opus 5.5에서 5.6으로 바꿨다. 기본 추론 강도 XHigh, 최종 검수의 읽기 전용 구성, 감독과 자문의 기존 권한은 그대로다. 같은 강도라도 5.5와 생각하는 양이 다를 수 있다.
 - Windows와 WSL의 Claude Code를 2.1.354 이상으로 올린다. 2.1.353에서도 호출과 XHigh 전달은 되지만 최대 출력을 5.5의 128,000 대신 32,000으로 보내 긴 검수가 잘릴 수 있다. 이때 표준 오류에 나오는 `unrecognized_model` 경고는 검수 결과에 섞이지 않는다.
 
+### 운영 프로필에서 옛 codex-team 설치본 표시
+
+- [복원 도구](scripts/restore.py)의 `--current-profile`이 꺼 둔 `codex-team`의 설치본을 저장소와 대조하고 다르면 `KEEP`으로 알린다. 전에는 비교하지 않아 모델을 바꾼 뒤에도 옛 스크립트가 남은 것을 알 수 없었다. 종료 코드와 복원 순서는 그대로다.
+
 ## 2026-12-21
 
 ### 안내문에서 결정하기와 도구에서 결과 확인하기

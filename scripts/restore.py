@@ -161,10 +161,21 @@ class Restore:
         dest = self.home / ".codex"
         for rel in ("agents/sol_worker.toml", "agents/sol_deep.toml", "agents/astra_review.toml"):
             self.file(dest / rel, (source / rel).read_bytes())
+        team = ("skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
+                "skills/codex-team/scripts/consult.ps1")
         if self.args.current_profile:
+            # This profile keeps the skill off. Report an outdated copy without blocking the restore.
+            # Checkouts can differ in line endings, so compare lines.
+            for rel in team:
+                copy = dest / rel
+                current = (source / rel).read_bytes().splitlines()
+                try:
+                    if copy.is_file() and copy.read_bytes().splitlines() != current:
+                        print(f"KEEP existing {copy}")
+                except OSError as error:
+                    print(f"KEEP existing {copy} (not compared: {error.strerror})")
             return
-        for rel in ("skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
-                    "skills/codex-team/scripts/consult.ps1"):
+        for rel in team:
             self.file(dest / rel, (source / rel).read_bytes())
         if self.args.auto_consult:
             self.file(dest / "auto-consult.txt", b"opus neon\n")

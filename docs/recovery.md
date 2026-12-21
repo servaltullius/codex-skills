@@ -171,7 +171,7 @@ powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Sta
 
 | 표시 | 의미와 대응 |
 | --- | --- |
-| `KEEP` | 기존 안내 파일과 실행기를 유지했다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. |
+| `KEEP` | 기존 안내 파일과 실행기를 유지했다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. `codex-team` 파일이면 [템플릿](../templates/windows-team/skills/codex-team)과 대조한다. 직접 고친 내용이 있으면 보존하고, 옛 버전일 때만 백업한 뒤 바꾼다. `--current-profile`은 꺼 둔 `codex-team`도 대조해 알리지만 복원을 막지 않는다. `not compared`가 붙으면 파일을 읽지 못한 것이다. |
 | `REVIEW` | 사용자 설정 차이나 외부 의존성 누락이 있다. `apply`는 충돌 없는 항목을 적용하고 미해결 항목이 남으면 종료 코드 1을 반환한다. |
 | `BLOCKED` | 실제 디렉터리·다른 대상 링크·깨진 링크가 있어 쓰기 전에 중단했다. 관리하는 깨진 링크만 `plan --repair-links`로 보고 `apply --repair-links`로 다시 만든다. |
 | `BACKUP` / `PREVIOUS LINK` | 기존 파일과 교체 전 링크는 각 홈의 `.codex-skills/backups/<시각>`에 남는다. 복구할 때는 변경 이후의 작업을 먼저 비교한다. |
