@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Compile Python sources
+        run: python -m compileall -q scripts skills templates tests
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/bytecode
+      - name: Run Windows tests and parse PowerShell scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/validate.ps1
+      - name: Check shell syntax and run Linux tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          git ls-files -z '*.sh' templates/codex-wsl | xargs -0 -n 1 bash -n
+          python -B -m unittest discover -s tests -v
