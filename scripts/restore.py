@@ -17,7 +17,8 @@ ROOT = TEMPLATES.parent
 OWN = ("design-direction", "evidence-debug", "interview-me", "jungbung-voice",
        "nexus-api", "opus-final-review", "skyrim-devbench", "work")
 DESIGN_FILES = ("references/interfaces.md", "references/publications.md", "references/scenes.md", "references/system.md",
-                "scripts/palettes.py", "scripts/contrast.py", "scripts/audit.cjs", "scripts/check-copy.cjs")
+                "scripts/palettes.py", "scripts/contrast.py", "scripts/audit.cjs", "scripts/check-copy.cjs",
+                "scripts/check-order.py")
 WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",
               "references/lifecycle.md", "references/operations.md",
               "references/performance.md", "references/refactoring.md",

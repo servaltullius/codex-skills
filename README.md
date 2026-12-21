@@ -45,9 +45,17 @@ Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청�
 
 조작이나 선택이 있는 작업은 [제작 중에 지킬 동작](skills/design-direction/SKILL.md#제작-중에-지킬-동작)을 정하고, 마감 후 같은 경로로 다시 확인한다. 예를 들어 검색 중 숨은 상대를 대조하고 돌아오는 과정이나, 추천을 받은 뒤 조건을 바꿨을 때 남아야 할 정보까지 살핀다.
 
-[design-direction](skills/design-direction/SKILL.md)은 [HTML 글 꾸미기](skills/design-direction/references/publications.md#html-글-꾸미기)에서 원문의 사실과 링크를 지키면서 제목부터 본문까지 주제에 맞게 다시 구성한다. 신청·다운로드가 있으면 [선택 기준](skills/design-direction/references/publications.md#선택-기준과-행동-연결하기)을 먼저 보여 준다. 추천을 건너뛰고 링크부터 찾는 경로도 확인한다. 짧은 요청에도 스킬을 지정하려면 `$design-direction 이 글을 HTML로 예쁘게 꾸며 줘.`처럼 쓴다.
+[design-direction](skills/design-direction/SKILL.md)은 [HTML 글 꾸미기](skills/design-direction/references/publications.md#html-글-꾸미기)에서 독자가 왕복하며 대조하던 내용을 한자리에 모은다. 사진은 판단할 곳에 놓고 수치 곁에는 무엇을 잰 값인지 밝힌다. [선택 기준](skills/design-direction/references/publications.md#선택-기준과-행동-연결하기)과 주의사항은 처음 행동을 권하기 전에 보여 준다. 게시용 본문과 미리보기의 사실·링크를 원문과 대조한다. 짧은 요청에도 스킬을 지정하려면 `$design-direction 이 글을 HTML로 예쁘게 꾸며 줘.`처럼 쓴다.
 
 [업무·관리 GUI](skills/design-direction/references/interfaces.md#작업용-gui의-설계-순서)는 사용자가 고른 기준 화면의 구조와 동작에서 시작한다. 여러 문제의 원인과 조치, 다른 항목에 생기는 영향을 함께 보여 준다. 평소에도 어떤 값이 왜 적용됐는지 양쪽 항목에서 확인하고 그 자리에서 바꿀 수 있게 한다. [실제 조작](skills/design-direction/references/interfaces.md#핵심-작업을-끝까지-해-보기)은 검색과 변경, 잘못 바꾼 한 건의 복구까지 확인한 뒤 같은 작업 공간 안에서 시각적으로 다듬는다.
+
+[결과를 확인하는 도구](skills/design-direction/references/interfaces.md#실행-결과와-다음-행동)는 사용자가 돌아왔을 때 가장 궁금한 결과를 앞세운다. 실행 전후, 대상 전환, 일부 처리와 복구에서 제목·근거·주요 명령을 대조한다. 화면을 보지 못한 시험에서는 확인한 동작과 구조만 보고한다.
+
+반복 제작 시 [본문 순서 검사](skills/design-direction/scripts/check-order.py)의 `--scan`으로 실행 뒤에 밀린 제한·제외 표현을 찾는다. 처음 신청과 기존 신청 변경 등 경로마다 `--before`로 조건과 실행 순서를 검사한다. `--entry`로 상위 제목부터 다시 읽고 `--alias`로 다른 표현의 권유도 확인한다. 한 절 안에서만 확인할 때는 `--section`을 쓴다. 유지를 고른 사람에게 초기화를 권하는 등 서로 모순되는 표현은 `--avoid`로 지정하고 문맥을 읽는다. 첫 링크 전에는 선택 조건과 대표 결과가 함께 남는지 본다. `--literal`로 경로·명령의 공백과 구분자까지 원문과 대조한다.
+
+[화면 문구 검사](skills/design-direction/scripts/check-copy.cjs)의 `--scan`은 기존 오류 원문과 화면 전달 경로의 후보를 보여 준다. 두 도구의 검색 결과는 직접 읽고 실제 조건으로 검사한다. `checkStates`는 주제목 중복과 비활성 명령 지시, 강조와 기본 키 불일치를 찾는다. `checkCases`는 미리 정한 복합 상태와 전달한 출력을 대조하고 누락된 상태와 최소 행 수 미달을 표시한다. 구별할 상태를 `distinctFrom`, 주제목에 남길 정보를 `requireTitle`, 제목·안내에서 확인할 대상을 `requireInfo`로 지정할 수 있다. 한 조건만 바꾼 반례와 이전에 잘되던 경로를 최종 파일에서 함께 검사한다.
+
+편집기는 대상에 따라 쓸 수 없는 필드와 값을 입력한 뒤에야 알 수 있는 오류를 구분한다. 계산·신청 결과에 필요한 수정 방법은 원자료로 정하고 `checkFeedback`으로 갱신된 안내에서 확인한다. 취소 후 다시 실행할 때 새 입력이 복원값과 같아져도 남는지 확인한다. 외부 기록에 옮긴 값도 다시 맞추도록 안내한다. 코드와 자산은 제출 파일 그대로 검증하며 컴파일과 화면 검사를 구분한다.
 
 [장면과 움직임](skills/design-direction/references/scenes.md)은 HTML 실시간 장면과 Blender 영상에서 빛과 재질, 접지, 행동 이후 주변 변화, 카메라와 소리를 연결한다. 가장 어색한 순간을 고친 뒤 전후와 최종 재생을 다시 확인한다.
 
