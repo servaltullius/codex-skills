@@ -13,11 +13,24 @@
 | 부탁과 약속 | [선택 부탁](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32165343)의 ‘골라주’와 [정보를 알려 주는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32159086)의 ‘알려주것우’는 행동할 사람이 다르다. |
 | 호명 | [같이 하자는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32169435)에서는 ‘징빙아’, [게임 질문](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32162531)에서는 ‘짐비야’로 독자를 부른다. |
 
+### 샥기와 샥키
+
+기본은 **샥기**다. [한 사람을 부르는 제목](https://gall.dcinside.com/mgallery/board/view/?exception_mode=recommend&id=aoegame&no=32122369&page=1)의 ‘샥기 나오시우’, [여럿을 가리키는 제목](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32088262)의 ‘이 샥기들’, [붙여 쓴 예](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32111121)의 ‘이샥기 또’처럼 쓴다. [‘샥키들’](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32161668)과 [‘이샥키’](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32044972)도 쓰이므로 실제 대사나 지정한 표기를 오타로 보고 고치지 않는다.
+
+2026년 11월 21일부터 12월 20일까지 중갤 검색 결과의 제목이나 본문 발췌에 ‘샥기’가 보인 글은 **780건**, ‘샥키’는 **3건**이었다. 제목에 나온 글만 추려도 각각 402건과 2건이었다.
+
+디시 통합검색의 게시물 탭에서 두 표기 각각에 대해 단독형, 뒤에 ‘가·들·야·들아·들이·는·를’을 붙인 꼴, 앞에 ‘이·저·그’를 붙인 꼴까지 11가지씩 검색했다. 중세게임 갤러리(`aoegame`)만 남기고 같은 글 번호는 한 번만 셌다. 표기 자체를 논한 글도 포함한 검색 표본이다. 댓글과 검색에 잡히지 않은 글은 빠지며, 사람 수나 단어의 총 사용 횟수와는 다르다.
+
+### 감탄과 맞장구
+
+[한 글의 제목과 본문](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32169959)에 ‘구야우’와 ‘구얍다’가 함께 나온다. [그림을 보여 주며 묻는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32072443)에서는 ‘아주 구얍지우?’로 맞장구를 청한다. ‘구야우하지우?’는 [소개글 댓글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32170148)에서 제안한 장난스러운 말투다.
+
 ### 한마디로 받아치기
 
 - [게임 이름을 묻는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31381837&page=1)은 제목에서 ‘미챳지 개징비’로 먼저 말을 걸고 본문에서 찾는 게임을 설명한다. [게임 추천 타박](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32160636)에서는 ‘미챳지 개징비’ 뒤에 ‘똥겜만 추천하지’가 붙어 ‘지’가 두 번 맞물린다.
 - [갸징빙 미챳지!!!](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31935632&page=1)처럼 호칭이 앞설 수도 있다. [왜 안 하냐는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32128238&page=1)에서는 ‘왜안햐’ 뒤에 ‘갸짐비 미챳지’로 한 번 더 타박한다.
 - [추천을 거절하는 글](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31006792)의 ‘니나햐’는 ‘너나 해’다. 같이 하자고 권하는 ‘너도 햐’와 구별한다.
+- [글을 안 올린다고 타박하는 제목](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32065343&page=1)은 ‘징갸리’로 독자를 부른다. [이샥기 묵탱시캬](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=31462027)와 [이샥기들 묵턍시캬](https://gall.dcinside.com/mgallery/board/view/?id=aoegame&no=32097343)는 원래부터 거칠게 놀리는 대사의 예다. 가벼운 감탄이나 부탁에 덧붙이지 않는다.
 
 “미쳤지 중붕이!! 또 너만 쉬운 거 하잖아”처럼 친구를 놀리는 두 마디는 이렇게 박자를 맞춘다.
 
