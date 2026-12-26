@@ -614,20 +614,107 @@ class Install(unittest.TestCase):
         self.assertTrue(lease("release", "-Id", result["lock"]["id"])["released"])
         self.assertFalse((self.base / ".mo2-lock.json").exists())
 
-    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
-    def test_codex_lease_needs_a_queue_turn(self):
-        tool = self.base / "TOOLS/mo2-lock.ps1"
+    def lock_tool(self):
+        tool, queue = self.base / "TOOLS/mo2-lock.ps1", self.base / ".claude/pc-queue"
         tool.parent.mkdir()
         tool.write_bytes((ROOT / "templates/mo2-lock.ps1").read_bytes())
-        skill, queue, now = self.base / ".claude/skills/pc-queue/SKILL.md", self.base / ".claude/pc-queue", time.time()
         env = {k: v for k, v in os.environ.items() if k not in ("PCQ_HELD", "PCQ_STATE")} | {"USERPROFILE": str(self.base)}
 
+        def start(*args, **extra):
+            calls = "; ".join(f"& '{tool}' {call} -ProcessNames NoSuchFixtureProcess" for call in args)
+            return subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", calls + "; exit $LASTEXITCODE"], env=env | extra,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+        def finish(process):
+            answers = [json.loads(line) for line in process.communicate()[0].splitlines()]
+            self.assertEqual(process.returncode, answers[-1]["exit"])
+            return answers[-1]
+
+        return start, finish, queue, self.base / ".mo2-lock.json"
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_lease_waits_for_readers(self):
+        start, finish, _, path = self.lock_tool()
+        held = finish(start("acquire -Owner test -Purpose test"))["lock"]["id"]
+        with open(path, encoding="utf-8"):  # pcq.py reads it like this
+            writer = start(f"renew -Id {held}")
+            self.wait_for_temp(writer)
+            time.sleep(0.3)
+            self.assertIsNone(writer.poll(), "gave up while another process read the lock")
+        self.assertEqual(finish(writer)["exit"], 0)
+        with open(path, encoding="utf-8"):
+            writer = start(f"renew -Id {held}")
+            self.assertEqual(writer.communicate()[0], b"")
+        self.assertEqual(writer.returncode, 1)
+        self.assertEqual(list(self.base.glob("*.tmp")), [])
+        self.assertEqual(finish(start(f"release -Id {held}"))["exit"], 0)
+
+    def wait_for_temp(self, writer):
+        deadline = time.time() + 30
+        while not list(self.base.glob("*.tmp")):
+            self.assertIsNone(writer.poll(), "ended before it replaced the lock")
+            self.assertLess(time.time(), deadline)
+            time.sleep(0.02)
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_lease_and_queue_decide_one_at_a_time(self):
+        import ctypes
+        import msvcrt
+        start, finish, queue, path = self.lock_tool()
+        queue.mkdir(parents=True)
+        held = finish(start("acquire -Owner test -Purpose test -LeaseMinutes 0"))["lock"]["id"]
+        gate, ticket = os.open(queue / "queue.lock", os.O_RDWR | os.O_CREAT), queue / "abc123.ticket"
+        self.addCleanup(os.close, gate)
+
+        def hold_queue(mode):  # queue_lock in pcq.py
+            os.lseek(gate, 0, os.SEEK_SET)
+            msvcrt.locking(gate, mode, 1)
+
+        hold_queue(msvcrt.LK_NBLCK)
+        writer = start(f"renew -Id {held}")
+        with self.assertRaises(subprocess.TimeoutExpired, msg="decided while the queue was giving a turn"):
+            writer.wait(3)
+        ticket.write_text(json.dumps({"id": "abc123", "need": {"game": True, "mo2": ""}, "started": time.time(), "until": time.time() + 600,
+                                      "ended": 0}), encoding="utf-8")
+        hold_queue(msvcrt.LK_UNLCK)
+        self.assertEqual(finish(writer)["exit"], 9, "the queue gave the turn first")
+
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.CreateFileW.restype = ctypes.c_void_p
+        kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+        unshared = kernel.CreateFileW(str(ticket), 0x80000000, 0, None, 3, 0, None)
+        try:
+            self.assertEqual(finish(start(f"renew -Id {held}"))["exit"], 9, "a ticket that cannot be read may be the next session's")
+        finally:
+            kernel.CloseHandle(unshared)
+
+        ticket.unlink()
+        with open(path, encoding="utf-8"):
+            writer = start(f"renew -Id {held}")
+            self.wait_for_temp(writer)
+            with self.assertRaises(OSError, msg="the queue could give a turn between the check and the write"):
+                hold_queue(msvcrt.LK_NBLCK)
+        self.assertEqual(finish(writer)["exit"], 0)
+        hold_queue(msvcrt.LK_NBLCK)
+        hold_queue(msvcrt.LK_UNLCK)
+        self.assertEqual(finish(start(f"release -Id {held}"))["exit"], 0)
+
+        # The queue compares fractions of a second, so a lease or a turn is over at the same moment on both sides.
+        time.sleep(1 - time.time() % 1)
+        self.assertTrue(finish(start("acquire -Owner test -Purpose test -LeaseMinutes 0", "status"))["expired"])
+        time.sleep(1 - time.time() % 1)
+        ticket.write_text(json.dumps({"id": "abc123", "need": {"game": True}, "started": 1, "until": time.time(), "ended": 0}), encoding="utf-8")
+        (self.base / ".claude/skills/pc-queue").mkdir(parents=True)
+        (self.base / ".claude/skills/pc-queue/SKILL.md").touch()
+        self.assertEqual(finish(start("acquire -Owner test -Purpose test -Turn abc123"))["exit"], 9)
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_codex_lease_needs_a_queue_turn(self):
+        start, finish, queue, _ = self.lock_tool()
+        skill, now = self.base / ".claude/skills/pc-queue/SKILL.md", time.time()
+
         def lease(*args, **extra):
-            done = subprocess.run(["powershell.exe", "-NoProfile", "-File", str(tool), *args,
-                                   "-ProcessNames", "NoSuchFixtureProcess"], env=env | extra, capture_output=True)
-            answer = json.loads(done.stdout)
-            self.assertEqual(done.returncode, answer["exit"])
-            return answer
+            return finish(start(" ".join(arg if arg.startswith("-") else f"'{arg}'" for arg in args), **extra))
 
         def acquire(owner, *args, **extra):
             answer = lease("acquire", "-Owner", owner, "-Purpose", "test", *args, **extra)
@@ -637,7 +724,7 @@ class Install(unittest.TestCase):
 
         queue.mkdir(parents=True)
         self.assertEqual(acquire("Codex-1"), 0, "the queue was uninstalled")
-        queue.rmdir()
+        shutil.rmtree(queue)
         skill.parent.mkdir(parents=True)
         skill.touch()
         self.assertEqual(acquire("Codex-1"), 9, "nobody has used the queue yet")
@@ -688,7 +775,33 @@ class Install(unittest.TestCase):
         expires = json.loads((self.base / ".mo2-lock.json").read_text(encoding="utf-8"))["expiresUnix"]
         self.assertEqual(lease("renew", "-Id", held, "-LeaseMinutes", "60")["exit"], 9, "the next session has the turn")
         self.assertEqual(json.loads((self.base / ".mo2-lock.json").read_text(encoding="utf-8"))["expiresUnix"], expires)
+        again = {"id": "abc123", "need": {"game": True, "mo2": held}, "started": now, "until": now + 600, "ended": 0}
+        (queue / "abc123.ticket").write_text(json.dumps(again), encoding="utf-8")
+        self.assertEqual(lease("renew", "-Id", held)["exit"], 0, "a new turn taken with --mo2-id")
+        (queue / "abc123.ticket").unlink()
         self.assertEqual(lease("release", "-Id", held)["exit"], 0)
+
+        # An owner without -Turn: the queue gives the next turn only after the lock has expired.
+        held = lease("acquire", "-Owner", "Claude 1234", "-Purpose", "test", "-LeaseMinutes", "0")["lock"]
+        for name, since_expiry, ticket, code in [
+            ("next session's take", 0.5, {"until": now + 600}, 9),
+            ("next session's run", 0.5, {"id": "bbbbbb"}, 9),
+            ("killed run", 0.5, {}, 0),
+            ("own turn that outlasts the lock", -60, {"until": now + 600}, 0),
+            ("own new turn that names the lock", 0.5, {"until": now + 600, "need": {"game": True, "mo2": held["id"]}}, 0),
+            ("over", 0.5, {"id": "bbbbbb", "ended": now}, 0),
+            ("a build", 0.5, {"until": now + 600, "need": {"game": False, "mo2": ""}}, 0),
+        ]:
+            with self.subTest(name):
+                expires = json.loads((self.base / ".mo2-lock.json").read_text(encoding="utf-8"))["expiresUnix"]
+                ticket = {"id": "abc123", "need": {"game": True, "mo2": ""}, "until": 0, "ended": 0,
+                          "started": expires + since_expiry} | ticket
+                path = queue / f"{ticket['id']}.ticket"
+                before = path.read_text(encoding="utf-8") if path.exists() else ""
+                path.write_text(json.dumps(ticket).ljust(len(before.encode())), encoding="utf-8")
+                self.assertEqual(lease("renew", "-Id", held["id"], "-LeaseMinutes", "0")["exit"], code)
+                path.write_text(before or "{", encoding="utf-8")
+        self.assertEqual(lease("release", "-Id", held["id"])["exit"], 0)
 
 
 if __name__ == "__main__":
