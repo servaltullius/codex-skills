@@ -6,7 +6,12 @@ instance already running, with its profile. Before a session launches MO2 or the
 profile, an INI or a mod file for a test, it takes this lock; it releases the lock after the game and MO2 have exited
 and its temporary changes are undone. The lock is advisory: only tools that call this script honour it.
 
-  mo2-lock.ps1 acquire -Owner <session or tool> -Purpose <what> [-Profile <name>] [-LeaseMinutes 30]
+Claude and Codex line up for the game in one queue. Take a turn first, then acquire. Do not wait for the lock itself:
+a watcher that grabs a freed lock blocks the session whose turn has come. An owner whose name starts with "Codex"
+must pass the turn's ticket id, and can renew the lock only while that turn lasts. Rules: %USERPROFILE%\.claude\skills\pc-queue\SKILL.md
+  python "$HOME\.claude\skills\pc-queue\scripts\pcq.py" take --game --minutes 30 --name <what>
+
+  mo2-lock.ps1 acquire -Owner <session or tool> -Purpose <what> [-Profile <name>] [-LeaseMinutes 30] [-Turn <ticket id>]
   mo2-lock.ps1 renew -Id <id> [-LeaseMinutes 30]
   mo2-lock.ps1 add-change -Id <id> -Path <changed file> -Backup <backup copy> [-Note <text>]
   mo2-lock.ps1 release -Id <id> [-Restored]
@@ -18,7 +23,8 @@ Each prints one JSON line. Exit codes:
   4 the game or MO2 runs without a lock (treat it as the user playing; do not touch it),
   5 an expired lock lists changes that may not be undone (show them to the user),
   6 the id is not the lock's, 7 the game or MO2 still runs (close it before release),
-  8 release without -Restored while changes are listed.
+  8 release without -Restored while changes are listed,
+  9 no running game turn in the queue (acquire: take one first; renew: the turn is over, so finish and release).
 #>
 param(
     [Parameter(Position = 0)][string]$Action = 'status',
@@ -30,6 +36,7 @@ param(
     [string]$Path,
     [string]$Backup,
     [string]$Note = '',
+    [string]$Turn,
     [switch]$Restored,
     [string]$LockPath,
     [string[]]$ProcessNames = @('SkyrimSE', 'skse64_loader', 'ModOrganizer')
@@ -62,6 +69,36 @@ function Format-Local([long]$unix) { [DateTimeOffset]::FromUnixTimeSeconds($unix
 
 function Test-Expired($lock) {
     [long]$lock.expiresUnix -lt (Get-Now)
+}
+
+function Get-TurnProblem {
+    $claude = Join-Path $env:USERPROFILE '.claude'
+    if (-not [IO.File]::Exists((Join-Path $claude 'skills\pc-queue\SKILL.md'))) { return }  # this computer has no queue
+    if (-not $Turn -and $env:PCQ_HELD) {  # inside pcq.py run
+        $outer = $env:PCQ_HELD | ConvertFrom-Json
+        if ($outer.game -and -not $outer.id) { return }  # a queue version that does not pass the ticket id
+        $script:Turn = $outer.id
+    }
+    if (-not $Turn) { return 'take a game turn in the queue first' }
+    if ($Turn -notmatch '^[0-9a-f]{6}$') { return 'not a ticket id' }
+    $state = $env:PCQ_STATE
+    if (-not $state) { $state = Join-Path $claude 'pc-queue' }
+    try {
+        # The queue keeps the ticket open for writing.
+        $stream = [IO.File]::Open((Join-Path $state "$Turn.ticket"), [IO.FileMode]::Open, [IO.FileAccess]::Read,
+            [IO.FileShare]'ReadWrite, Delete')
+    } catch { return 'no such ticket' }
+    try {
+        try { $ticket = (New-Object IO.StreamReader($stream, $utf8)).ReadToEnd() | ConvertFrom-Json } catch { return 'no such ticket' }
+        if (-not $ticket.need.game) { return 'the ticket is not for the game' }
+        if (-not $ticket.started) { return 'the ticket is still waiting for its turn' }
+        if ($ticket.ended -or ($ticket.until -and $ticket.until -lt (Get-Now))) { return 'the turn is over' }
+        if (-not $ticket.until) {
+            # A run ticket has no end time. Its process locks this byte (ALIVE_BYTE in pcq.py) for as long as it lives.
+            try { $stream.Lock(1GB, 1) } catch [IO.IOException] { return }
+            return 'the turn is over'
+        }
+    } finally { $stream.Dispose() }
 }
 
 function Write-LockAtomic($lock) {
@@ -100,6 +137,15 @@ switch ($Action.ToLowerInvariant()) {
     }
     'acquire' {
         if (-not $Owner -or -not $Purpose) { Out-Result 2 @{ error = '-Owner and -Purpose are required' } }
+        if ($Turn -or $Owner -like 'Codex*') {
+            $problem = Get-TurnProblem
+            if ($problem) {
+                Out-Result 9 @{ error = $problem; turn = $Turn
+                    next = 'If you hold a game turn, acquire with -Turn and its ticket id (pcq.py status lists them). Otherwise run ' +
+                        'python "$HOME\.claude\skills\pc-queue\scripts\pcq.py" take --game --minutes 30 --name DevBench' +
+                        ' to wait for a turn; it prints the id. Do not watch the lock file.' }
+            }
+        }
         $running = Get-Running
         $lock = Read-Lock
         if ($lock) {
@@ -121,6 +167,7 @@ switch ($Action.ToLowerInvariant()) {
             startedLocal = (Format-Local $now); expiresLocal = (Format-Local $expires)
             changes = @()
         }
+        if ($Turn) { $new.turn = $Turn }
         $bytes = $utf8.GetBytes(($new | ConvertTo-Json -Depth 6))
         try {
             # CreateNew fails when another caller created the lock first, so only one acquire wins.
@@ -133,6 +180,14 @@ switch ($Action.ToLowerInvariant()) {
     }
     'renew' {
         $lock = Get-OwnedLock
+        if ($lock.turn) {
+            $Turn = $lock.turn
+            $problem = Get-TurnProblem
+            if ($problem) {
+                Out-Result 9 @{ error = $problem; lock = $lock
+                    next = 'Close the game and MO2, undo the listed changes and release this lock. Then take a new turn.' }
+            }
+        }
         $lock.expiresUnix = (Get-Now) + 60 * $LeaseMinutes
         $lock.expiresLocal = Format-Local $lock.expiresUnix
         Write-LockAtomic $lock

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from types import SimpleNamespace
 import unittest
@@ -612,6 +613,82 @@ class Install(unittest.TestCase):
         self.assertTrue(json.loads(check)["locked"])
         self.assertTrue(lease("release", "-Id", result["lock"]["id"])["released"])
         self.assertFalse((self.base / ".mo2-lock.json").exists())
+
+    @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
+    def test_codex_lease_needs_a_queue_turn(self):
+        tool = self.base / "TOOLS/mo2-lock.ps1"
+        tool.parent.mkdir()
+        tool.write_bytes((ROOT / "templates/mo2-lock.ps1").read_bytes())
+        skill, queue, now = self.base / ".claude/skills/pc-queue/SKILL.md", self.base / ".claude/pc-queue", time.time()
+        env = {k: v for k, v in os.environ.items() if k not in ("PCQ_HELD", "PCQ_STATE")} | {"USERPROFILE": str(self.base)}
+
+        def lease(*args, **extra):
+            done = subprocess.run(["powershell.exe", "-NoProfile", "-File", str(tool), *args,
+                                   "-ProcessNames", "NoSuchFixtureProcess"], env=env | extra, capture_output=True)
+            answer = json.loads(done.stdout)
+            self.assertEqual(done.returncode, answer["exit"])
+            return answer
+
+        def acquire(owner, *args, **extra):
+            answer = lease("acquire", "-Owner", owner, "-Purpose", "test", *args, **extra)
+            if answer["exit"] == 0:
+                lease("release", "-Id", answer["lock"]["id"])
+            return answer["exit"]
+
+        queue.mkdir(parents=True)
+        self.assertEqual(acquire("Codex-1"), 0, "the queue was uninstalled")
+        queue.rmdir()
+        skill.parent.mkdir(parents=True)
+        skill.touch()
+        self.assertEqual(acquire("Codex-1"), 9, "nobody has used the queue yet")
+        queue.mkdir()
+        tickets = {
+            "aaaaaa": {"started": now, "until": now + 600},  # take --game
+            "bbbbbb": {"started": now, "until": 0},  # run --game
+            "b0b0b0": {"started": now, "until": 0},  # run --game whose process was killed
+            "cccccc": {"started": 0, "until": 0},  # still waiting
+            "dddddd": {"started": now - 900, "until": now - 300},  # expired
+            "eeeeee": {"started": now, "until": 0, "ended": now},  # released, file not removed yet
+            "ffffff": {"started": now, "until": now + 600, "need": {"game": False}},  # a build
+        }
+        for name, ticket in tickets.items():
+            text = json.dumps({"id": name, "need": {"game": True}, "name": "\uac8c\uc784", "ended": 0} | ticket, ensure_ascii=False)
+            (queue / f"{name}.ticket").write_text(text + " " * 40, encoding="utf-8")
+        (queue / "abcdef.ticket").write_text("{", encoding="utf-8")
+        # pcq.py run holds this byte of its ticket until it ends.
+        import msvcrt
+        running = os.open(queue / "bbbbbb.ticket", os.O_RDWR)
+        self.addCleanup(os.close, running)
+        os.lseek(running, 1 << 30, os.SEEK_SET)
+        msvcrt.locking(running, msvcrt.LK_NBLCK, 1)
+        (queue.parent / "aaaaaa.ticket").write_bytes((queue / "aaaaaa.ticket").read_bytes())
+        for turn, code in [("aaaaaa", 0), ("bbbbbb", 0), ("b0b0b0", 9), ("cccccc", 9), ("dddddd", 9), ("eeeeee", 9), ("ffffff", 9),
+                           ("abcdef", 9), ("000000", 9), ("../aaaaaa", 9)]:
+            with self.subTest(turn=turn):
+                self.assertEqual(acquire("Codex-Test-1", "-Turn", turn), code)
+        self.assertEqual(acquire("Claude 1234"), 0, "other owners keep their calls")
+        self.assertEqual(acquire("Claude 1234", "-Turn", "cccccc"), 9, "a named turn is always checked")
+        self.assertEqual(acquire("codex-1", PCQ_HELD='{"game": true, "id": "bbbbbb"}'), 0, "inside pcq.py run --game")
+        self.assertEqual(acquire("codex-1", PCQ_HELD='{"game": true, "id": "b0b0b0"}'), 9, "left over from a killed run")
+        self.assertEqual(acquire("codex-1", PCQ_HELD='{"cpu": 4, "game": true}'), 0, "a queue version that gives no id")
+        self.assertEqual(acquire("codex-1", PCQ_HELD='{"cpu": 4, "game": false}'), 9, "inside a build")
+
+        refused = lease("acquire", "-Owner", "Codex-1", "-Purpose", "test")
+        self.assertIn("take --game", refused["next"])
+        self.assertFalse((self.base / ".mo2-lock.json").exists())
+        held = lease("acquire", "-Owner", "Claude 1234", "-Purpose", "test")["lock"]["id"]
+        self.assertEqual(acquire("Codex-1"), 9, "line up instead of watching the lock")
+        self.assertEqual(acquire("Codex-1", "-Turn", "aaaaaa"), 3)
+        for action in ("renew", "release"):
+            self.assertEqual(lease(action, "-Id", held)["exit"], 0)
+
+        held = lease("acquire", "-Owner", "Codex-1", "-Purpose", "test", "-Turn", "aaaaaa")["lock"]["id"]
+        self.assertEqual(lease("renew", "-Id", held)["exit"], 0)
+        (queue / "aaaaaa.ticket").unlink()
+        expires = json.loads((self.base / ".mo2-lock.json").read_text(encoding="utf-8"))["expiresUnix"]
+        self.assertEqual(lease("renew", "-Id", held, "-LeaseMinutes", "60")["exit"], 9, "the next session has the turn")
+        self.assertEqual(json.loads((self.base / ".mo2-lock.json").read_text(encoding="utf-8"))["expiresUnix"], expires)
+        self.assertEqual(lease("release", "-Id", held)["exit"], 0)
 
 
 if __name__ == "__main__":

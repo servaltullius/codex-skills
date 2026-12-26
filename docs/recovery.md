@@ -92,7 +92,7 @@ houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본
 
 설치와 복귀 후 양쪽에서 `codex mcp get housecarl`과 `codex debug prompt-input`으로 경로와 스킬 노출을 확인한다. 새 연결에서 `housecarl_load_order_status`로 서버 버전과 프로필을 점검한다. 실행 중인 연결은 이전 서버를 계속 쓸 수 있다.
 
-**MO2를 복원한 환경**에서 먼저 실제 인스턴스, 기존 공용 잠금, 다른 사용자의 실행 여부를 확인한다. 기존 잠금 스크립트는 보존한다. 새 인스턴스에만 `staged\TOOLS\mo2-lock.ps1`을 MO2 루트의 `TOOLS`에 배치한다. 공유 환경에서는 게임·MO2 시험 전에 [공용 잠금 절차](../skills/skyrim-devbench/references/session.md)를 따른다. 해당 버전의 DevBench 브리지를 `TOOLS\devbench-bridge\devbench-bridge.exe`에 두고 MO2 프로필에서 공식 DevBench와 SPS Controls를 각각 설치한다. `Stock Game\SkyrimSE.exe`를 쓰는 구조가 기준이다.
+**MO2를 복원한 환경**에서 먼저 실제 인스턴스, 기존 공용 잠금, 다른 사용자의 실행 여부를 확인한다. 기존 잠금 스크립트는 보존한다. 새 인스턴스에는 `staged\TOOLS\mo2-lock.ps1`을 MO2 루트의 `TOOLS`에 배치한다. 기존 스크립트에 `-Turn`이 없으면 백업한 뒤 이 파일로 바꾼다. 잠금 파일의 위치와 형식이 같아 이미 잡은 잠금은 유지된다. 공유 환경에서는 게임·MO2 시험 전에 [공용 잠금 절차](../skills/skyrim-devbench/references/session.md)를 따른다. 해당 버전의 DevBench 브리지를 `TOOLS\devbench-bridge\devbench-bridge.exe`에 두고 MO2 프로필에서 공식 DevBench와 SPS Controls를 각각 설치한다. `Stock Game\SkyrimSE.exe`를 쓰는 구조가 기준이다.
 
 [외부 구성 요소](dependencies.md)에서 Cua Driver, Ghidra와 필요한 런타임을 확인한다. Codex 앱이 이미 실행 중이면 편집 중인 작업을 마친 뒤 설정을 복원한다. 실행 중 다른 프로세스가 같은 파일을 바꾸면 재검사한다.
 

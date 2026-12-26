@@ -28,9 +28,7 @@ if ((Get-FileHash -LiteralPath $bridge).Hash -ne '728DF43FC340BF86146F6AEFD3C714
     throw 'Unexpected DevBench bridge. Check the staging directory.'
 }
 $lock = Join-Path $dest 'mo2-lock.ps1'
-if (!(Test-Path -LiteralPath $lock)) {
-    [IO.File]::Copy((Join-Path $PSScriptRoot '..\templates\mo2-lock.ps1'), $lock, $false)
-}
+[IO.File]::Copy((Join-Path $PSScriptRoot '..\templates\mo2-lock.ps1'), $lock, $true)
 Write-Output "Review staged MO2 tools in $dest. No game files changed."
 if (!$InstallTools) { return }
 & python.exe -B -X utf8 (Join-Path $PSScriptRoot 'prepare_housecarl.py') $house $HomeRoot
