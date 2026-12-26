@@ -17,7 +17,9 @@
 
 기본 Windows 설치에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)가 포함된다. 현재 운영 환경에서는 개인 에이전트만 설치하고 `codex-team`은 비활성화한다.
 
-Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 요청한 동작을 기준으로 구현과 검증을 마치고 관련 문서와 작업물을 정리한 뒤, [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.6 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
+Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 메인은 시간 절약이나 정확도 향상에 도움이 된다고 판단할 때만 필요한 만큼 서브에이전트를 쓴다. 메인과 서브에이전트의 모델은 모두 GPT-6.3 Astra다. Windows 개인 역할은 기존 호출명과 추론 강도를 유지한다.
+
+구현과 자체 검증을 마치고 관련 문서와 작업물을 정리한 뒤, 메인만 [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.6 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
 ### 개선 폭이 열려 있을 때
 

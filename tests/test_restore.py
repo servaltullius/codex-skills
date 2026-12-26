@@ -43,6 +43,8 @@ class TestFiles(unittest.TestCase):
                 self.assertEqual(merge(text, profile, reports.append), text)
                 self.assertEqual(reports, [])
                 parsed = tomllib.loads(text)
+                self.assertEqual(parsed["model"], "gpt-6.3-astra")
+                self.assertEqual(parsed["agents"]["default_subagent_model"], "gpt-6.3-astra")
                 self.assertEqual(parsed["model_reasoning_effort"], "xhigh" if side == "windows" else "high")
                 self.assertEqual(parsed["sandbox_mode"], "danger-full-access")
                 self.assertEqual(parsed["approval_policy"], "on-request")
@@ -315,7 +317,8 @@ class Install(unittest.TestCase):
         self.run_cli("apply")
         cfg = tomllib.loads((home / "config.toml").read_text(encoding="utf-8"))
         self.assertEqual(cfg["model_reasoning_effort"], "medium")
-        self.assertEqual(cfg["agents"]["default_subagent_model"], "gpt-6.2-sol")
+        self.assertEqual(cfg["agents"]["default_subagent_model"], "gpt-6.3-astra")
+        self.assertEqual(cfg["agents"]["default_subagent_reasoning_effort"], "medium")
         self.assertEqual({Path(x["path"]).parent.name for x in cfg["skills"]["config"] if not x["enabled"]},
                          {"paseo-advisor", "paseo-committee", "paseo-plugin"})
         self.assertEqual((handoff / "SKILL.md").read_bytes(), b"upstream")
@@ -323,6 +326,7 @@ class Install(unittest.TestCase):
         for name, effort in (("sol_worker", "medium"), ("sol_deep", "xhigh"), ("astra_review", "high")):
             agent = tomllib.loads((home / "agents" / (name + ".toml")).read_text(encoding="utf-8"))
             self.assertEqual((agent["name"], agent["model_reasoning_effort"]), (name, effort))
+            self.assertEqual(agent["model"], "gpt-6.3-astra")
         self.assertTrue((home / "skills/codex-team/scripts/consult.ps1").is_file())
         self.assertFalse((home / "auto-consult.txt").exists())
         self.assertEqual((home / "skills/codex-team/SKILL.md").read_bytes(),

@@ -23,7 +23,7 @@ WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 �
 
 ## 현재 운영 환경 복원
 
-2026-12-21 기준이다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
+2026-12-21 복원 구성을 기준으로 12월 26일에 서브에이전트 설정과 전역 지침을 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
 
 고정 폴더에서 [Windows 준비](#1-windows에서-준비)를 마치고, 기존 2·3단계의 설치 명령 대신 다음 명령을 사용한다. WSL에도 Linux용 Node.js와 Codex CLI를 준비한다.
 
@@ -35,7 +35,10 @@ WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 �
 | 메모리 사용·생성, 프로젝트 지침 | 끔 | 끔 |
 | 전역 지침, 스킬 설명 | 켬 | Windows와 동일 |
 | 활성 커스텀 스킬 | 저장소 7개, houseCARL 계열 9개, refactor | 같은 17개 |
+| 메인·기본 서브에이전트 모델 | GPT-6.3 Astra | GPT-6.3 Astra |
 | 개인 에이전트 | 3개 유지, codex-team 비활성 | 설치하지 않음 |
+
+전역 지침만 복원하면 모델 설정은 유지된다. 예전 프로필에서 옮길 때는 양쪽 `config.toml`의 `[agents].default_subagent_model`과 Windows의 [개인 역할 파일](../templates/windows-team/agents)별 `model`을 확인한다. 설치기가 기존 값을 보존하므로 `Local override`나 `KEEP`이 나오면 백업 후 해당 항목을 대조한다. `sol_worker`와 `sol_deep`은 호환을 위해 유지한 호출명이며 실제 모델은 `gpt-6.3-astra`다.
 
 Windows PowerShell에서 두 환경을 순서대로 복원한다. `$bundle`은 Windows와 WSL 자료가 모두 들어 있는 폴더이고 `$mo2`는 확인한 MO2 루트다. 복원 전에 각 `plan` 결과를 검토한다.
 
@@ -218,7 +221,7 @@ git rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $next 'commit.txt')
 
 ## Rollout 감사
 
-저장소 루트에서 [읽기 전용 검사기](../scripts/audit_rollout.py)에 Desktop JSONL 경로를 전달한다. 아래 예시는 원인 불명 정지 조사와 동시성 수정 검토가 모두 필요한 경우다.
+저장소 루트에서 [읽기 전용 검사기](../scripts/audit_rollout.py)에 Desktop JSONL 경로를 전달한다. 현재 운영 환경의 자율 위임은 `--require` 없이 호출·시작 건수를 확인한다. 아래 예시는 별도 `codex-team` 스킬을 사용하고 두 역할의 시작까지 확인할 때만 쓴다.
 
 ```powershell
 python -B scripts/audit_rollout.py "$HOME/.codex/sessions/YYYY/MM/DD/rollout-파일명.jsonl" --require sol_deep --require astra_review
