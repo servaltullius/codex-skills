@@ -54,7 +54,7 @@ class Restore:
     def __init__(self, args):
         self.args = args
         self.home = args.home.resolve()
-        self.wh = self.home if WINDOWS else (args.windows_home or windows_home()).resolve()
+        self.wh = self.home if WINDOWS or args.agents_only else (args.windows_home or windows_home()).resolve()
         self.writes = {}
         self.links = {}
         self.repairs = {}
@@ -156,11 +156,15 @@ class Restore:
             self.missing("Existing global guidance differs. Review --replace-guidance.")
         self.file(agents, text.encode("utf-8"), update=self.args.replace_guidance)
 
+    def agents(self):
+        source = TEMPLATES / "windows-team/agents"
+        dest = self.home / ".codex/agents"
+        for name in ("sol_worker.toml", "sol_deep.toml", "astra_review.toml"):
+            self.file(dest / name, (source / name).read_bytes(), update=self.args.replace_agents)
+
     def windows_team(self):
         source = TEMPLATES / "windows-team"
         dest = self.home / ".codex"
-        for rel in ("agents/sol_worker.toml", "agents/sol_deep.toml", "agents/astra_review.toml"):
-            self.file(dest / rel, (source / rel).read_bytes())
         team = ("skills/codex-team/SKILL.md", "skills/codex-team/agents/openai.yaml",
                 "skills/codex-team/scripts/consult.ps1")
         if self.args.current_profile:
@@ -202,6 +206,8 @@ class Restore:
         if self.args.full:
             extras.prepare(self)
         self.profile(mo2)
+        if WINDOWS or self.args.current_profile:
+            self.agents()
         if WINDOWS:
             self.windows_team()
         else:
@@ -212,9 +218,7 @@ class Restore:
                     if extras.linked(p) and not p.exists() and p not in self.links:
                         self.errors.append(f"Broken link: {p}")
 
-    def plan(self):
-        if not self.saved.resolve().is_relative_to(self.home):
-            raise ValueError("Backup path must stay inside the destination home.")
+    def plan_environment(self):
         if not WINDOWS and not self.wh.is_dir():
             raise ValueError("Check --windows-home and install the Windows side first.")
         prefs = self.wh / ".codex-skills/paths.json"
@@ -224,6 +228,14 @@ class Restore:
         if not self.args.guidance_only:
             self.environment(prefs, paths)
         self.guidance(paths)
+
+    def plan(self):
+        if not self.saved.resolve().is_relative_to(self.home):
+            raise ValueError("Backup path must stay inside the destination home.")
+        if self.args.agents_only:
+            self.agents()
+        else:
+            self.plan_environment()
         for path, (old, _, _) in self.writes.items():
             print("UPDATE" if old is not None else "CREATE", path.relative_to(self.home))
         for path in self.links:
@@ -295,6 +307,8 @@ def main():
                         help="Windows: preapprove task excerpts for Claude Opus and Gemini Neon consultation")
     parser.add_argument("--guidance-only", action="store_true", help="restore only global AGENTS.md or its WSL link")
     parser.add_argument("--replace-guidance", action="store_true", help="Windows: back up and replace existing AGENTS.md")
+    parser.add_argument("--agents-only", action="store_true", help="restore only the three personal agent roles")
+    parser.add_argument("--replace-agents", action="store_true", help="with --agents-only: back up and replace changed roles")
     parser.add_argument("--repair-links", action="store_true", help="move aside only dangling managed links")
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
@@ -303,9 +317,13 @@ def main():
         if args.match_access or args.auto_consult or args.mode == "snapshot":
             parser.error("--current-profile conflicts with --match-access, --auto-consult and snapshot.")
         args.full = True
-    if args.guidance_only and (args.mode == "snapshot" or args.full or args.bundle or args.mo2_root
-                               or args.test_profile or args.model or args.auto_consult or args.match_access):
-        parser.error("--guidance-only cannot be combined with snapshot or environment installation options.")
+    if args.replace_agents and not args.agents_only:
+        parser.error("--replace-agents requires --agents-only.")
+    if args.agents_only and (args.guidance_only or args.replace_guidance or args.repair_links):
+        parser.error("--agents-only conflicts with --guidance-only, --replace-guidance and --repair-links.")
+    if (args.guidance_only or args.agents_only) and (args.mode == "snapshot" or args.full or args.bundle
+            or args.mo2_root or args.test_profile or args.model or args.auto_consult or args.match_access):
+        parser.error("--guidance-only and --agents-only cannot be combined with snapshot or environment installation options.")
     if (args.match_access or args.auto_consult) and not WINDOWS:
         parser.error("--match-access and --auto-consult are Windows only.")
     if args.bundle:

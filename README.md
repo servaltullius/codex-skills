@@ -7,7 +7,7 @@
 | Windows 앱과 CLI | `%USERPROFILE%\.codex` | `.agents\skills`에 디렉터리 정션을 만든다. |
 | WSL 네이티브 CLI | `~/.codex` | 자체 설정을 유지하고 Windows의 전역 지침과 스킬에 심볼릭 링크를 건다. |
 
-[전역 지침만 복원](docs/recovery.md#전역-지침만-복원) · [전체 복원 순서](docs/recovery.md) · [버전과 외부 의존성](docs/dependencies.md) · [변경 기록](CHANGELOG.md)
+[전역 지침만 복원](docs/recovery.md#전역-지침만-복원) · [개인 역할만 복원](docs/recovery.md#개인-역할만-복원) · [전체 복원 순서](docs/recovery.md) · [버전과 외부 의존성](docs/dependencies.md) · [변경 기록](CHANGELOG.md)
 
 ## 작업 기본값
 
@@ -17,11 +17,13 @@
 
 기본 Windows 설치에는 [codex-team](templates/windows-team/skills/codex-team/SKILL.md)과 [개인 에이전트 세 개](templates/windows-team/agents)가 포함된다. 현재 운영 환경에서는 개인 에이전트만 설치하고 `codex-team`은 비활성화한다.
 
-Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유한다. 메인은 시간 절약이나 정확도 향상에 도움이 된다고 판단할 때만 필요한 만큼 서브에이전트를 쓴다. 메인과 서브에이전트의 모델은 모두 GPT-6.3 Astra다. Windows 개인 역할은 기존 호출명과 추론 강도를 유지한다.
+Windows와 WSL은 [전역 지침](templates/AGENTS.md)을 공유하고 운영 프로필에서 같은 [개인 역할 세 개](templates/windows-team/agents)를 각자 설치한다. 메인은 시간 절약이나 정확도 향상에 도움이 될 때만 위임한다. 문제 정의부터 다시 살펴야 하면 목표·제약·관찰된 실패와 원자료를 먼저 전달해 독립적인 판단을 받는다. GPT-6.3 Astra의 `sol_deep`은 전제와 대안을 조사하고, `astra_review`는 검사를 통과해도 실제로 실패하는 조건을 찾으며, `sol_worker`는 맡은 경로 안에서 구현한다.
 
 구현과 자체 검증을 마치고 관련 문서와 작업물을 정리한 뒤, 메인만 [opus-final-review](skills/opus-final-review/SKILL.md)로 Claude Opus 5.6 XHigh에 독립 검수를 한 번 요청한다. 진행 보고와 최종 답변의 기본 언어는 한국어다.
 
 ### 개선 폭이 열려 있을 때
+
+사용자가 제시한 예시와 반드시 지킬 조건을 구분한다. “캐시를 없애면 될까?”라면 그 제안이 없었어도 의심했을 원인을 함께 조사한다. “캐시만 꺼서 확인해 줘”라면 지정한 실험 범위를 지킨다. 후속 요청에서도 바뀌지 않은 목표와 기존 성공 사례를 유지한다. 수치만 개선되거나 같은 불편이 반복되면 평가 기준과 실제 결과부터 다시 대조한다.
 
 [전역 지침](templates/AGENTS.md)은 첫 해법의 한계가 실제 제약인지 시험하도록 한다. 예를 들어 로그 처리를 빠르게 해 달라는 요청이라면 같은 결과를 100배 빠르게 내려면 어떤 반복을 아예 없앨 수 있는지 살핀다. 사용자가 매회 60초 이내를 요구했다면 그 조건으로 판정한다. 코드 길이만 줄이거나 필요한 일을 건너뛴 결과는 채택하지 않는다.
 

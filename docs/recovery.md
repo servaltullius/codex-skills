@@ -21,9 +21,27 @@ bash scripts/install-wsl.sh check --guidance-only
 
 WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 덮어쓰지 않고 중단한다. 기존 파일을 확인해 따로 보관한 뒤 다시 실행한다. 끊어진 링크만 복구할 때는 `apply`에 `--repair-links`를 추가한다. 지침에서 호출하는 [opus-final-review](../skills/opus-final-review/SKILL.md) 스킬과 Claude CLI는 별도로 준비해야 한다.
 
+## 개인 역할만 복원
+
+[역할 원본](../templates/windows-team/agents)은 한 곳에서 관리한다. 전역 지침과 달리 `~/.codex/agents`에는 환경별로 사본을 두므로 다음 명령을 양쪽에서 실행한다. 기존 모델 설정, 권한, 전역 지침, 스킬과 다른 이름의 역할은 건드리지 않는다.
+
+```powershell
+python -B -X utf8 scripts/restore.py plan --agents-only --replace-agents
+python -B -X utf8 scripts/restore.py apply --agents-only --replace-agents
+python -B -X utf8 scripts/restore.py check --agents-only --replace-agents
+```
+
+```bash
+bash scripts/install-wsl.sh plan --agents-only --replace-agents
+bash scripts/install-wsl.sh apply --agents-only --replace-agents
+bash scripts/install-wsl.sh check --agents-only --replace-agents
+```
+
+`--replace-agents`를 붙이면 변경된 사본을 `UPDATE`로 표시한다. `apply`에서만 기존 파일을 각 홈의 `.codex-skills/backups/<시각>/.codex/agents/`에 보관하고 교체한다. 원본과 일치하는지 확인하려면 `check`에도 이 옵션을 준다. 옵션을 빼면 누락된 역할만 추가하고 내용이 다른 파일은 `KEEP`으로 보존한다. 전역 지침도 바꿀 때는 위의 지침 복원과 별도로 실행한다.
+
 ## 현재 운영 환경 복원
 
-2026-12-21 복원 구성을 기준으로 12월 26일에 서브에이전트 설정과 전역 지침을 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
+2026-12-21 복원 구성을 기준으로 12월 27일에 서브에이전트 지침과 전역 지침을 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
 
 고정 폴더에서 [Windows 준비](#1-windows에서-준비)를 마치고, 기존 2·3단계의 설치 명령 대신 다음 명령을 사용한다. WSL에도 Linux용 Node.js와 Codex CLI를 준비한다.
 
@@ -36,9 +54,11 @@ WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 �
 | 전역 지침, 스킬 설명 | 켬 | Windows와 동일 |
 | 활성 커스텀 스킬 | 저장소 7개, houseCARL 계열 9개, refactor | 같은 17개 |
 | 메인·기본 서브에이전트 모델 | GPT-6.3 Astra | GPT-6.3 Astra |
-| 개인 에이전트 | 3개 유지, codex-team 비활성 | 설치하지 않음 |
+| 개인 에이전트 | 3개 설치, codex-team 비활성 | 같은 3개 설치, 일반 WSL 설치에서는 생략 |
 
-전역 지침만 복원하면 모델 설정은 유지된다. 예전 프로필에서 옮길 때는 양쪽 `config.toml`의 `[agents].default_subagent_model`과 Windows의 [개인 역할 파일](../templates/windows-team/agents)별 `model`을 확인한다. 설치기가 기존 값을 보존하므로 `Local override`나 `KEEP`이 나오면 백업 후 해당 항목을 대조한다. `sol_worker`와 `sol_deep`은 호환을 위해 유지한 호출명이며 실제 모델은 `gpt-6.3-astra`다.
+전역 지침만 복원하면 모델 설정은 유지된다. 예전 프로필에서 옮길 때는 양쪽 `config.toml`의 `[agents].default_subagent_model`과 각 환경의 [개인 역할 파일](../templates/windows-team/agents)별 `model`을 확인한다. 설치기가 기존 값을 보존하므로 `Local override`나 `KEEP`이 나오면 백업 후 해당 항목을 대조한다. `sol_worker`와 `sol_deep`은 호환을 위해 유지한 호출명이며 실제 모델은 `gpt-6.3-astra`다.
+
+모델이 같아도 역할 지침이 다를 수 있다. `check --current-profile`은 기존 역할 사본에 `KEEP`을 표시하고 이 차이만으로 실패하지 않는다. 양쪽에서 `check --agents-only --replace-agents`로 파일 전체를 대조한다. 변경할 사본을 확인한 뒤 [개인 역할만 복원](#개인-역할만-복원)의 `apply --agents-only --replace-agents`로 갱신한다.
 
 Windows PowerShell에서 두 환경을 순서대로 복원한다. `$bundle`은 Windows와 WSL 자료가 모두 들어 있는 폴더이고 `$mo2`는 확인한 MO2 루트다. 복원 전에 각 `plan` 결과를 검토한다.
 
@@ -64,7 +84,7 @@ wsl.exe --exec bash scripts/install-wsl.sh check --current-profile --bundle $lin
 .\scripts\validate.ps1 -WithWsl -Live -CurrentProfile
 ```
 
-- `--current-profile`은 `--full`을 포함한다. `--match-access`, `--auto-consult`, `--guidance-only`, `snapshot`과 함께 쓸 수 없다. Windows의 `refactor`도 같은 복구 폴더의 `wsl/refactor`에서 해시 확인 후 설치한다.
+- `--current-profile`은 `--full`을 포함한다. `--match-access`, `--auto-consult`, `--guidance-only`, `--agents-only`, `snapshot`과 함께 쓸 수 없다. Windows의 `refactor`도 같은 복구 폴더의 `wsl/refactor`에서 해시 확인 후 설치한다.
 - 운영 프로필의 `apply`는 `REVIEW`나 `BLOCKED`가 하나라도 있으면 쓰기 전에 중단한다. 기존 설정이 암묵적 권한 기본값을 사용하거나 명시된 값이 다르면 먼저 충돌을 검토한다. 원래 전역 지침을 바꾸려면 [전역 지침만 복원](#전역-지침만-복원)을 따른다.
 - 이전 프로필에서 `Active skill disabled: jungbung-voice`가 나오면 해당 환경의 `~/.codex/config.toml`을 백업한다. 현재 운영 구성으로 맞추려면 `jungbung-voice`를 끈 `[[skills.config]]` 블록만 제거하고 `plan`을 다시 실행한다.
 - 앱이 먼저 만든 설정에서 `Existing profile has no explicit`이 나오면 기존 `config.toml`을 백업한다. 전체 접근을 원할 때만 [운영 프로필](../templates/current.toml)의 권한 키 3개를 각 OS의 `config.toml` 최상단에 중복 없이 명시하고 다시 `plan`을 실행한다. 기존 권한을 유지하려면 기본 설치를 사용한다.
@@ -174,7 +194,7 @@ powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Sta
 
 | 표시 | 의미와 대응 |
 | --- | --- |
-| `KEEP` | 기존 안내 파일과 실행기를 유지했다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. `codex-team` 파일이면 [템플릿](../templates/windows-team/skills/codex-team)과 대조한다. 직접 고친 내용이 있으면 보존하고, 옛 버전일 때만 백업한 뒤 바꾼다. `--current-profile`은 꺼 둔 `codex-team`도 대조해 알리지만 복원을 막지 않는다. `not compared`가 붙으면 파일을 읽지 못한 것이다. |
+| `KEEP` | 기존 사본을 유지했다. 역할 파일은 `check --agents-only --replace-agents`로 대조하고 교체할 때만 `apply --agents-only --replace-agents`를 쓴다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. `codex-team` 파일이면 [템플릿](../templates/windows-team/skills/codex-team)과 대조한다. 직접 고친 내용이 있으면 보존하고, 옛 버전일 때만 백업한 뒤 바꾼다. `--current-profile`은 꺼 둔 `codex-team`도 대조해 알리지만 복원을 막지 않는다. `not compared`가 붙으면 파일을 읽지 못한 것이다. |
 | `REVIEW` | 사용자 설정 차이나 외부 의존성 누락이 있다. `apply`는 충돌 없는 항목을 적용하고 미해결 항목이 남으면 종료 코드 1을 반환한다. |
 | `BLOCKED` | 실제 디렉터리·다른 대상 링크·깨진 링크가 있어 쓰기 전에 중단했다. 관리하는 깨진 링크만 `plan --repair-links`로 보고 `apply --repair-links`로 다시 만든다. |
 | `BACKUP` / `PREVIOUS LINK` | 기존 파일과 교체 전 링크는 각 홈의 `.codex-skills/backups/<시각>`에 남는다. 복구할 때는 변경 이후의 작업을 먼저 비교한다. |

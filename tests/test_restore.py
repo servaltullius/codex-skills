@@ -262,7 +262,7 @@ class Install(unittest.TestCase):
 
     def test_interrupted_skill_resume(self):
         from restore import Restore
-        task = Restore(SimpleNamespace(home=self.home, windows_home=self.base))
+        task = Restore(SimpleNamespace(home=self.home, windows_home=self.base, agents_only=False))
         src = self.base / "verified"
         dest = self.home / ".agents/skills/example"
         src.mkdir()
@@ -287,7 +287,7 @@ class Install(unittest.TestCase):
         self.assertFalse(task.writes)
 
     def test_current_profile_conflicts_never_install(self):
-        for flag in ("--match-access", "--auto-consult", "--guidance-only"):
+        for flag in ("--match-access", "--auto-consult", "--guidance-only", "--agents-only"):
             self.run_cli("apply", "--current-profile", flag, expected=2)
         self.run_cli("snapshot", "--current-profile", "--bundle", str(self.base / "snap"), expected=2)
         self.assertFalse(self.home.exists())
@@ -301,6 +301,8 @@ class Install(unittest.TestCase):
                      + '\nenabled = true\n').encode()
         cfg.write_bytes(original)
         output = self.run_cli("apply", "--current-profile", expected=1)
+        for role in ("sol_worker.toml", "sol_deep.toml", "astra_review.toml"):
+            self.assertIn(f"CREATE {Path('.codex/agents') / role}", output)
         self.assertIn("Active skill disabled: refactor", output)
         self.assertIn("Active skill disabled: jungbung-voice", output)
         self.assertIn("Local skill enabled: work", output)
@@ -377,6 +379,59 @@ class Install(unittest.TestCase):
         backup = list((self.home / ".codex-skills/backups").rglob("config.toml"))
         self.assertEqual(len(backup), 1)
         self.assertEqual(backup[0].read_bytes(), initial)
+
+    def test_agents_only(self):
+        self.args = ["--home", str(self.home), "--windows-home", str(self.base / "missing")]
+        for flags in (("--replace-agents",), ("--agents-only", "--guidance-only"),
+                      ("--agents-only", "--replace-guidance"), ("--agents-only", "--full")):
+            self.run_cli("apply", *flags, expected=2)
+        self.run_cli("snapshot", "--agents-only", "--bundle", str(self.base / "snap"), expected=2)
+        self.run_cli("plan", "--agents-only")
+        self.run_cli("check", "--agents-only", expected=1)
+        self.assertFalse(self.home.exists())
+        self.run_cli("apply", "--agents-only")
+        dest = self.home / ".codex/agents"
+        roles = {"sol_worker.toml", "sol_deep.toml", "astra_review.toml"}
+        self.assertEqual(set(self.home.rglob("*")), {dest.parent, dest} | {dest / role for role in roles})
+        for role in roles:
+            self.assertEqual((dest / role).read_bytes(), (ROOT / "templates/windows-team/agents" / role).read_bytes())
+        self.run_cli("check", "--agents-only")
+        self.assertIn("0 files, 0 links", self.run_cli("apply", "--agents-only"))
+
+    def test_agents_only_preserves_custom_roles(self):
+        dest = self.home / ".codex/agents"
+        dest.mkdir(parents=True)
+        config = dest.parent / "config.toml"
+        config.write_bytes(b"invalid config")
+        custom = dest / "local.toml"
+        custom.write_bytes(b"personal")
+        role = dest / "sol_deep.toml"
+        role.write_bytes(b"old")
+        self.assertIn("KEEP", self.run_cli("apply", "--agents-only"))
+        options = ("--agents-only", "--replace-agents")
+        self.assertIn("UPDATE", self.run_cli("check", *options, expected=1))
+        self.assertEqual(role.read_bytes(), b"old")
+        self.assertFalse((self.home / ".codex-skills").exists())
+        self.run_cli("apply", *options)
+        self.run_cli("check", *options)
+        self.assertIn("0 files, 0 links", self.run_cli("apply", *options))
+        self.assertEqual(role.read_bytes(), (ROOT / "templates/windows-team/agents" / role.name).read_bytes())
+        self.assertEqual(custom.read_bytes(), b"personal")
+        self.assertEqual(config.read_bytes(), b"invalid config")
+        backups = list((self.home / ".codex-skills/backups").glob("*/.codex/agents/*.toml"))
+        self.assertEqual([(p.name, p.read_bytes()) for p in backups], [(role.name, b"old")])
+
+    def test_agents_only_blocks_occupied_role_before_writing(self):
+        dest = self.home / ".codex/agents"
+        dest.mkdir(parents=True)
+        occupied = dest / "astra_review.toml"
+        if WINDOWS:
+            occupied.mkdir()
+        else:
+            occupied.symlink_to(self.base / "missing")
+        output = self.run_cli("apply", "--agents-only", "--replace-agents", expected=1)
+        self.assertIn("BLOCKED", output)
+        self.assertEqual(list(dest.iterdir()), [occupied])
 
     def test_guidance_only(self):
         agents = self.home / ".codex/AGENTS.md"
@@ -510,7 +565,7 @@ class Install(unittest.TestCase):
         link.parent.mkdir(parents=True)
         restore.create_link(link, source)
         with patch.object(restore, "ROOT", self.base):
-            task = restore.Restore(SimpleNamespace(home=self.home, windows_home=self.base))
+            task = restore.Restore(SimpleNamespace(home=self.home, windows_home=self.base, agents_only=False))
             task.link(link, source)
             self.assertFalse(task.gaps)
             for file in [source / "SKILL.md", *sorted((source / "scripts").glob("*.py")),
