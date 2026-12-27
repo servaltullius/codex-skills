@@ -1,0 +1,52 @@
+# One-based original lines in the pinned open-animation-replacer release. Apply edits from the bottom up.
+
+[[file]]
+path = "SKILL.md"
+original = "b380ffc09cabdc821974bb9484f82dfef71f54ef9099d1e2b438b032eaa4093d"
+
+[[file.edit]]
+start = 111
+remove = 1
+text = '''
+  none pass, the original clip path plays using its MO2 file winner.
+'''
+
+[[file.edit]]
+start = 178
+remove = 2
+text = '''
+- **Resolve each file through MO2 first.** A different provider can change a config or clip.
+  OAR applies `user.json` shadows, then ranks eligible replacements by priority. Raising priority
+  cannot fix a failed condition, disabled submod or missing clip.
+'''
+
+[[file.edit]]
+start = 189
+remove = 1
+text = '''
+For a static review, report predicted winners. For playback work, also verify in game.
+'''
+
+[[file.edit]]
+start = 191
+remove = 11
+text = '''
+1. **Identify effective inputs.** Repeat the MO2 sweep for the relevant graph. Include parent and
+   submod configs, `user.json`, DAR folders and the original and replacement clips, following
+   `overrideAnimationsFolder`. Resolve each path's provider before applying OAR shadows.
+2. **List candidates per original clip.** Include DAR priorities and flag relevant ties.
+3. **Predict both outcomes.** Evaluate enabled candidates in descending priority for the target
+   and a nearby case that should keep its previous animation. Record which condition changes,
+   which submod wins or falls back, and what the edit displaces.
+'''
+
+[[file.edit]]
+start = 204
+remove = 7
+text = '''
+5. **Check playback.** After reload, compare Detected Problems with the baseline. Resolve new
+   issues and relevant INVALID conditions or ties. Leave unrelated pre-existing warnings alone.
+   Trigger the same action in both cases and check the selected replacement and actual playback
+   against step 3. If they differ, trace the first mismatch and retest both after correction.
+   Report any unobserved playback separately from the prediction.
+'''

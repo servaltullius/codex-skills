@@ -1,9 +1,11 @@
 """Private, allow-listed companion files. Never copy Codex state or user config."""
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
 import stat
+import tomllib
 
 from profiles import WINDOWS, TEMPLATES
 
@@ -50,17 +52,68 @@ def files(root, *, partial=False):
                 yield f
 
 
-def fingerprint(root, *, side=SIDE):
+def digest(entries, side):
+    # Match each snapshot's native path ordering, even on the other OS.
+    order = PureWindowsPath if side == "windows" else PurePosixPath
     sha = hashlib.sha256()
-    entries = files(root)
-    if side != SIDE:
-        # Match the snapshot's path ordering in either cross-platform direction.
-        order = PureWindowsPath if side == "windows" else PurePosixPath
-        entries = sorted(entries, key=lambda f: order(f.relative_to(root).as_posix()))
-    for f in entries:
-        sha.update(f.relative_to(root).as_posix().encode() + b"\0")
-        sha.update(hashlib.sha256(f.read_bytes()).digest())
+    for rel in sorted(entries, key=lambda path: order(path.as_posix())):
+        sha.update(rel.as_posix().encode() + b"\0")
+        sha.update(entries[rel])
     return sha.hexdigest()
+
+
+def fingerprint(root, *, side=SIDE):
+    return digest({f.relative_to(root): hashlib.sha256(f.read_bytes()).digest()
+                   for f in files(root)}, side)
+
+
+def skill_data(folder, *, partial=False):
+    if linked(folder) or not folder.is_dir():
+        raise ValueError(f"Protected skill destination: {folder}")
+    return {f.relative_to(folder): f.read_bytes() for f in files(folder, partial=partial)}
+
+
+def upgrade(key, data, record, side):
+    """Normalize a pinned release or an interrupted update. Never write the source."""
+    result = data.copy()
+    spec = TEMPLATES / "skill-updates" / (key + ".toml")
+    for item in tomllib.loads(spec.read_text(encoding="utf-8"))["file"]:
+        rel = Path(item["path"])
+        original = data.get(rel)
+        if original is None or hashlib.sha256(original).hexdigest() != item["original"]:
+            continue  # Already updated or unrecognized. Check the complete result below.
+        lines = original.splitlines(keepends=True)
+        newline = b"\r\n" if b"\r\n" in original else b"\n"
+        limit = len(lines)
+        for edit in reversed(item["edit"]):
+            start = edit["start"] - 1
+            end = start + edit["remove"]
+            if not 0 <= start <= end <= limit:
+                raise ValueError(f"Invalid edit range: {key}/{rel}")
+            lines[start:end] = [edit["text"].encode().replace(b"\n", newline)]
+            limit = start
+        result[rel] = b"".join(lines)
+    if digest({rel: hashlib.sha256(b).digest() for rel, b in result.items()}, side) != record["sha256"]:
+        raise ValueError(f"Existing component differs: {key}. Check local edits and update source.")
+    return result
+
+
+def plan_upgrade(task, key, target, source, record, side):
+    # A verified bundle may fill missing files. Never replace unexpected local changes.
+    current = skill_data(target, partial=True) if os.path.lexists(target) else {}
+    if source is None and not current:
+        task.missing(f"External component: {key}")
+        return
+    merged = skill_data(source) if source else {}
+    merged.update(current)
+    try:
+        desired = upgrade(key, merged, record, side)
+    except ValueError as error:
+        task.missing(str(error))
+        return
+    for rel, data in desired.items():
+        if current.get(rel) != data:
+            task.file(target / rel, data, update=True, expected=current.get(rel))
 
 
 def snapshot(home, dest):
@@ -96,7 +149,7 @@ def verified_sources(home, folder, *, side=SIDE, keys=None):
         path = folder / key
         if linked(path) or fingerprint(path, side=side) != manifest[key]:
             raise ValueError(f"Backup integrity failure: {key}")
-        if manifest[key] != known[key]["sha256"]:
+        if manifest[key] not in (known[key]["sha256"], known[key].get("base_sha256")):
             raise ValueError(f"Component changed since reference snapshot: {key}. Review and update components.json.")
         yield key, path
 
@@ -118,24 +171,32 @@ def resume_skill(task, key, src, target):
 
 def prepare(task):
     bundle = task.args.bundle
-    sources = dict(verified_sources(task.home, bundle)) if bundle else {}
+    known = json.loads((TEMPLATES / "components.json").read_text(encoding="utf-8"))
     destinations = targets(task.home)
-    if task.args.current_profile:
-        known = json.loads((TEMPLATES / "components.json").read_text(encoding="utf-8"))
-        if WINDOWS:
-            # The two installations share the same upstream refactor file, pinned once in WSL.
-            destinations["refactor"] = task.home / ".agents/skills/refactor"
-            if bundle:
-                sources.update(verified_sources(task.home, bundle.parent / "wsl", side="wsl", keys=["refactor"]))
+    only = getattr(task.args, "skills_only", False)
+    shared = HOUSE
+    if only:
+        shared = [k for k in HOUSE if "base_sha256" in known["windows"][k]]
+        destinations = {k: p for k, p in destinations.items() if k in shared or k == "refactor"}
+    sources = dict(verified_sources(task.home, bundle, keys=destinations)) if bundle else {}
+    if WINDOWS and (task.args.current_profile or only):
+        # Both copies use the same component in the WSL snapshot.
+        destinations["refactor"] = task.home / ".agents/skills/refactor"
+        if bundle:
+            sources.update(verified_sources(task.home, bundle.parent / "wsl", side="wsl", keys=["refactor"]))
     for key, target in destinations.items():
+        side = "wsl" if key == "refactor" else SIDE
+        record = known[side][key]
+        if "base_sha256" in record:
+            plan_upgrade(task, key, target, sources.get(key), record, side)
+            continue
         if target.exists():
             if task.args.current_profile and key in sources and sources[key].is_dir():
                 resume_skill(task, key, sources[key], target)
             elif target.is_dir() and not (target / "SKILL.md").is_file():
                 task.missing(f"Incomplete skill: {target}")
-            elif task.args.current_profile and (key in HOUSE or key == "refactor"):
-                side = "wsl" if key == "refactor" else "windows"
-                if linked(target) or fingerprint(target, side=side) != known[side][key]["sha256"]:
+            elif task.args.current_profile and key in HOUSE:
+                if linked(target) or fingerprint(target, side=side) != record["sha256"]:
                     task.missing(f"Existing component differs: {key}")
             elif key in sources and not key.endswith(".cmd") and fingerprint(target) != fingerprint(sources[key]):
                 task.missing(f"Existing component differs: {key}")
@@ -150,11 +211,13 @@ def prepare(task):
             for f in files(src):
                 task.file(target / f.relative_to(src), f.read_bytes())
     if WINDOWS:
-        task.link(task.home / ".agents/skills/cua-driver", targets(task.home)["cua-driver"])
+        if not only:
+            task.link(task.home / ".agents/skills/cua-driver", targets(task.home)["cua-driver"])
     else:
-        for name in HOUSE:
+        for name in shared:
             source = task.wh / ".agents/skills" / name
-            if task.args.current_profile and (source / "SKILL.md").is_file():
-                if fingerprint(source, side="windows") != known["windows"][name]["sha256"]:
+            record = known["windows"][name]
+            if (task.args.current_profile or "base_sha256" in record) and (source / "SKILL.md").is_file():
+                if linked(source) or fingerprint(source, side="windows") != record["sha256"]:
                     task.missing(f"Shared Windows component differs: {name}")
             task.link(task.home / ".agents/skills" / name, source)

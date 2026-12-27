@@ -1,0 +1,56 @@
+# One-based original lines in the pinned refactor release. Apply edits from the bottom up.
+
+[[file]]
+path = "SKILL.md"
+original = "807489df432398130c6ddb1dffaac7a1550f409a28eaae26cc641981e28293be"
+
+[[file.edit]]
+start = 41
+remove = 1
+text = '''
+## Choose a change
+'''
+
+[[file.edit]]
+start = 43
+remove = 10
+text = '''
+- Establish which callers share a rule and which only look similar. Check indirect consumers,
+  legacy data, side effects and failure paths when they affect the contract.
+- If coverage is thin, characterize the current behavior first. Compare old and new results
+  on representative inputs, boundaries and errors. Isolate only paths you cannot yet verify.
+- When callers share a decision, reuse the same cases across them, including caller-specific
+  overrides. Exercise overlapping conditions that can change precedence. For a small set of
+  flags, try every reachable combination. Keep those comparisons in the regression tests.
+- For a local rename or a prescribed change, keep it local. When the structure is open, compare
+  a local cleanup with removing the repeated decision entirely, for example by reusing the
+  module that owns it. Test the most consequential assumption on a small slice.
+- Choose by maintenance effort, compatibility and evidence. A helper that moves every branch
+  without removing any decisions may leave future changes just as costly. Check how many
+  independent places still have to change when a rule evolves.
+- Split the chosen change into reversible steps. Run relevant checks at each step, then verify
+  affected callers against the final result using the project's own tools.
+'''
+
+[[file.edit]]
+start = 54
+remove = 1
+text = '''
+## Candidate Transformations
+'''
+
+[[file.edit]]
+start = 70
+remove = 2
+text = '''
+- Where uncertainty remains, reduce the size of each step and strengthen the comparison
+- Separate any required behavior change. Proceed with independently useful cleanup and flag any unapproved contract change
+'''
+
+[[file.edit]]
+start = 84
+remove = 0
+text = '''
+
+This preserves the signature. Use it only where naming the rule or sharing it improves the call sites.
+'''

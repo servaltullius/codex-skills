@@ -39,9 +39,32 @@ bash scripts/install-wsl.sh check --agents-only --replace-agents
 
 `--replace-agents`를 붙이면 변경된 사본을 `UPDATE`로 표시한다. `apply`에서만 기존 파일을 각 홈의 `.codex-skills/backups/<시각>/.codex/agents/`에 보관하고 교체한다. 원본과 일치하는지 확인하려면 `check`에도 이 옵션을 준다. 옵션을 빼면 누락된 역할만 추가하고 내용이 다른 파일은 `KEEP`으로 보존한다. 전역 지침도 바꿀 때는 위의 지침 복원과 별도로 실행한다.
 
+## 스킬 9개만 복원
+
+현재 저장소를 고정 경로에 두고 **Windows에서 먼저**, 이어 WSL에서 실행한다. 모델·권한·전역 지침·개인 역할·활성화 설정은 건드리지 않는다. 기존 설치를 갱신할 때는 복구 폴더가 없어도 된다.
+
+```powershell
+.\scripts\install-windows.ps1 plan --skills-only
+.\scripts\install-windows.ps1 apply --skills-only
+.\scripts\install-windows.ps1 check --skills-only
+```
+
+```bash
+bash scripts/install-wsl.sh plan --skills-only
+bash scripts/install-wsl.sh apply --skills-only
+bash scripts/install-wsl.sh check --skills-only
+```
+
+처음 설치하거나 파일이 빠졌다면 각 환경의 `plan`과 `apply`에 `--bundle <복구 폴더>`를 붙인다. Windows는 `windows/`의 전문 스킬 6개와 `wsl/refactor`를 읽고 WSL은 `wsl/refactor`를 읽는다. 각 폴더에 해당 `sha256.json`이 필요하다. WSL에서는 같은 복구 폴더의 마운트 경로를 쓴다. 설치 후 `check`는 복구 폴더 없이도 가능하다.
+
+- `design-direction`과 `interview-me`는 양쪽에서 이 저장소를 참조한다. 이미 올바르게 연결했다면 저장소를 갱신하는 즉시 바뀐다.
+- Windows의 `skse-plugin-authoring`, `open-animation-replacer`, `skypatcher-authoring`, `kid-authoring`, `mutagen-reference`, `spid-authoring`은 WSL과 공유한다. `refactor`는 각 홈에 별도 설치한다. 게임 파일·DLL·모드 설정은 변경하지 않는다.
+- [기준 해시](../templates/components.json)에 등록된 구판과 개선판을 지원한다. 구판은 [수정 내역](../templates/skill-updates)을 적용해 최종 해시를 검증한다. 개인 수정이나 잘못된 링크가 있으면 `--skills-only`는 쓰기 전에 멈춘다. 교체 전 파일은 각 홈의 `.codex-skills/backups/<시각>/.agents/skills/`에 남긴다. 구판·개선판 파일이 섞였거나 일부가 빠졌다면 검증된 복구 폴더를 지정해 같은 명령으로 재개한다. 새 파일을 쓰다가 끊겨 내용이 잘렸다면 개인 수정과 구별할 수 없어 중단한다. 해당 스킬 폴더를 설치 경로 밖에 보관한 뒤 빈 대상에 복원하고 보관본의 변경을 대조한다.
+- 예전 백업 안의 설치기는 그때의 지침을 복원한다. 개선판으로 복구할 때는 이 변경이 포함된 저장소의 설치기에 기존 복구 폴더를 지정한다. 스킬 전용 사본에는 전체 운영 환경용 외부 실행 파일과 패키지가 필요 없다.
+
 ## 현재 운영 환경 복원
 
-2026-12-21 복원 구성을 기준으로 12월 27일에 서브에이전트 지침과 전역 지침을 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
+2026-12-21 복원 구성을 기준으로 12월 27일에 서브에이전트·전역 지침과 스킬 9개를 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
 
 고정 폴더에서 [Windows 준비](#1-windows에서-준비)를 마치고, 기존 2·3단계의 설치 명령 대신 다음 명령을 사용한다. WSL에도 Linux용 Node.js와 Codex CLI를 준비한다.
 
@@ -108,7 +131,7 @@ python scripts\fetch-deps.py $bundle --check
 
 `--check`는 오프라인 해시 검사다. 패키지가 누락되었으면 `python scripts\fetch-deps.py $bundle`로 받는다. 기존 파일이 다르면 해당 경로를 보고하고 멈춘다. `prepare-windows.ps1`은 브리지와 잠금 템플릿을 `staged\TOOLS`에 준비한다. `-InstallTools`를 붙이면 비어 있는 사용자 경로에 houseCARL 2.2.3 서버와 스킬 9개를 설치하고 uv로 GhidraMCP를 설치한다. uv 의존성 설치에는 인터넷이 필요할 수 있다. 이 과정에서 MO2와 게임을 시작하거나 수정하지 않는다.
 
-houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본 경로는 %LOCALAPPDATA% 아래의 `houseCARL\server`다. 기존 세션을 유지하며 별도 설치한 `houseCARL\server-2.2.3`에 실행 파일이 있으면 양쪽 복원기가 그 폴더를 우선한다. 기존 설정은 자동으로 교체하지 않으므로 Windows의 명령과 WSL의 명령·작업 폴더·`--contentRoot`가 같은 서버를 가리키는지 확인한다. 기존 서버나 스킬이 배포 기준과 다르면 준비 단계에서 덮어쓰지 않고 중단한다.
+houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본 경로는 %LOCALAPPDATA% 아래의 `houseCARL\server`다. 기존 세션을 유지하며 별도 설치한 `houseCARL\server-2.2.3`에 실행 파일이 있으면 양쪽 복원기가 그 폴더를 우선한다. 기존 설정은 자동으로 교체하지 않으므로 Windows의 명령과 WSL의 명령·작업 폴더·`--contentRoot`가 같은 서버를 가리키는지 확인한다. 검증된 구판 스킬은 준비 단계에서 백업 후 갱신한다. 알 수 없는 기존 서버나 스킬 변경은 덮어쓰지 않는다.
 
 설치와 복귀 후 양쪽에서 `codex mcp get housecarl`과 `codex debug prompt-input`으로 경로와 스킬 노출을 확인한다. 새 연결에서 `housecarl_load_order_status`로 서버 버전과 프로필을 점검한다. 실행 중인 연결은 이전 서버를 계속 쓸 수 있다.
 
@@ -171,11 +194,11 @@ codex --version
 
 자동 감지에 실패하면 `--windows-home`에 Windows 사용자 폴더의 WSL 마운트 경로를 준다. 새 셸에서도 `~/.local/bin`이 Windows npm보다 앞에 있어야 한다. WSL은 Windows의 `AGENTS.md`와 houseCARL 계열 9개를 링크하고 [자체 제작 스킬](../skills)은 같은 복제본에 직접 연결한다. WSL 복구 폴더에 포함된 스킬 9개는 Linux 홈에 복원한다.
 
-### Windows와 WSL에서 `refactor`만 복원하기
+### Windows와 WSL에서 `refactor` 사본 확인하기
 
 기존 파일이 있으면 덮어쓰기 전에 내용을 비교한다. 복구 폴더가 없으면 [구성 요소 목록](../templates/components.json)의 `wsl.refactor`에서 원본 위치를 확인한다. 목록에 기록된 해시는 파일의 상대 경로까지 포함한 폴더 기준이다.
 
-1. **WSL**에서 `~/.agents/skills/refactor/SKILL.md`를 확인한다. 위의 `--bundle` 복원을 마쳤다면 이 파일을 그대로 쓴다. 이 스킬만 복원하려면 `~/.agents/skills/refactor` 폴더를 만들고 복구 폴더의 `wsl/refactor/SKILL.md`를 복사한다.
+1. **WSL**에서 `~/.agents/skills/refactor/SKILL.md`를 확인한다. 위의 `--bundle` 복원을 마쳤다면 이 파일을 그대로 쓴다. 구판을 수동으로 복사했다면 [스킬 9개만 복원](#스킬-9개만-복원) 절차로 갱신한다.
 2. **Windows**에서 운영 프로필을 복원했다면 이미 설치돼 있다. 수동 복원 시 `%USERPROFILE%\.agents\skills\refactor` 폴더를 만들고 WSL에서 확인한 `SKILL.md`를 복사한다.
 3. 각 환경의 `~/.codex/config.toml`에서 `name = "refactor"`와 `enabled = false`가 함께 있는 `[[skills.config]]` 항목만 삭제한다. 해당 항목이 없으면 설정을 그대로 둔다.
 4. Windows와 WSL에서 각각 `codex debug prompt-input`을 실행해 스킬 목록에 `refactor` 설명이 한 번씩 표시되는지 확인한다.
@@ -195,7 +218,7 @@ powershell.exe -NoProfile -File .\skills\skyrim-devbench\scripts\session.ps1 Sta
 | 표시 | 의미와 대응 |
 | --- | --- |
 | `KEEP` | 기존 사본을 유지했다. 역할 파일은 `check --agents-only --replace-agents`로 대조하고 교체할 때만 `apply --agents-only --replace-agents`를 쓴다. Windows 지침을 의도적으로 교체할 때만 `--replace-guidance`를 쓴다. `codex-team` 파일이면 [템플릿](../templates/windows-team/skills/codex-team)과 대조한다. 직접 고친 내용이 있으면 보존하고, 옛 버전일 때만 백업한 뒤 바꾼다. `--current-profile`은 꺼 둔 `codex-team`도 대조해 알리지만 복원을 막지 않는다. `not compared`가 붙으면 파일을 읽지 못한 것이다. |
-| `REVIEW` | 사용자 설정 차이나 외부 의존성 누락이 있다. `apply`는 충돌 없는 항목을 적용하고 미해결 항목이 남으면 종료 코드 1을 반환한다. |
+| `REVIEW` | 사용자 설정 차이나 외부 의존성 누락이 있다. `--skills-only`와 `--current-profile`은 쓰기 전에 중단한다. 일반 `apply`는 충돌 없는 항목을 적용하고 미해결 항목이 남으면 종료 코드 1을 반환한다. |
 | `BLOCKED` | 실제 디렉터리·다른 대상 링크·깨진 링크가 있어 쓰기 전에 중단했다. 관리하는 깨진 링크만 `plan --repair-links`로 보고 `apply --repair-links`로 다시 만든다. |
 | `BACKUP` / `PREVIOUS LINK` | 기존 파일과 교체 전 링크는 각 홈의 `.codex-skills/backups/<시각>`에 남는다. 복구할 때는 변경 이후의 작업을 먼저 비교한다. |
 

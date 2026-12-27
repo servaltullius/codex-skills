@@ -181,7 +181,7 @@ class HouseCarl(unittest.TestCase):
                 z.extractall(Path(tmp) / "reference")
             reference = Path(tmp) / "reference" / base / "skills"
             prepare_housecarl.adapt_skills(reference)
-            known = {n: {"sha256": extras.fingerprint(reference / n)} for n in extras.HOUSE}
+            known = {n: {"sha256": extras.fingerprint(reference / n, side="windows")} for n in extras.HOUSE}
             (templates / "components.json").write_text(json.dumps({"windows": known}), encoding="utf-8")
             with patch.object(prepare_housecarl, "ARCHIVE_SHA256", digest), \
                     patch.object(prepare_housecarl, "TEMPLATES", templates):
@@ -548,6 +548,9 @@ class Install(unittest.TestCase):
 
     def test_incomplete_design_link(self):
         self.check_incomplete_link("design-direction")
+
+    def test_incomplete_interview_link(self):
+        self.check_incomplete_link("interview-me")
 
     def test_incomplete_jungbung_link(self):
         self.check_incomplete_link("jungbung-voice")

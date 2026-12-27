@@ -1,0 +1,32 @@
+# One-based original lines in the pinned skypatcher-authoring release. Apply edits from the bottom up.
+
+[[file]]
+path = "SKILL.md"
+original = "ee4400203f67e5450c929ffe8195c1bcfee9a5966115d6154f319bcd34ace4da"
+
+[[file.edit]]
+start = 110
+remove = 1
+text = '''
+Establish from the request and project context which records to hit, what the field change is, and
+'''
+
+[[file.edit]]
+start = 117
+remove = 1
+text = '''
+- Record the match count beside the line. Compare matched FormIDs against intended inclusions
+  and exclusions in both directions. A missed target and an extra match can cancel in the count.
+'''
+
+[[file.edit]]
+start = 121
+remove = 1
+text = '''
+Check the type toggle, plugin gate and MO2 file winner. Trace other active INIs in read order,
+including later assignments that can overwrite the same field. Predict the final value on a
+target and a close non-target. Resolve discrepancies before installation.
+
+When verifying application, confirm the deployed file wins and inspect the resulting values
+in game for both cases. Distinguish offline predictions from observed changes.
+'''

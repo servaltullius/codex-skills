@@ -164,6 +164,63 @@ assert.deepEqual(wrong.map(h=>[h.rule,h.field]),[['missing-feedback','title']]);
                 self.assertIn("MISSING", result.stdout)
 
     @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_same_cases_at_different_focus_targets(self):
+        script = """
+const {checkCases} = require(process.argv[1]);
+const assert = require('node:assert/strict');
+const plan = {}, actual = {};
+for (const primary of ['inspect', 'wait', 'restore']) {
+  for (const focus of ['default', 'search', 'text']) {
+    const expectedEnter = focus === 'default' ? (primary === 'restore' ? null : primary)
+                                             : (focus === 'text' ? 'newline' : 'search');
+    const name = primary + '/' + focus;
+    plan[name] = {expected:primary, expectedEnter, blocked:['write']};
+    actual[name] = {title:primary, enabled:[primary,'search','newline'], primary,
+                    enter:expectedEnter, advised:[], message:'확인', rows:['1건']};
+  }
+}
+const check = () => checkCases(plan, actual, {write:/저장하세요/});
+assert.deepEqual(check(), []);
+for (const [name, state] of Object.entries(actual)) {
+  const original = state.enter;
+  state.enter = original === null ? state.primary : null;
+  assert.deepEqual(check().map(h=>[h.name,h.rule]), [[name,'enter']]);
+  state.enter = original;
+}
+"""
+        subprocess.run(["node", "-e", script, str(SCRIPTS / "check-copy.cjs")], check=True)
+
+    @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_default_key_has_its_own_expectation(self):
+        script = """
+const {checkStates, checkCases} = require(process.argv[1]);
+const assert = require('node:assert/strict');
+const state = {title:'검토', enabled:['read','close'], primary:'read', enter:'close',
+               advised:['read'], message:'확인', rows:['1건']};
+const plan = {expected:'read', expectedEnter:'close', blocked:['write']};
+for (const check of [
+  (p,s)=>checkStates([{...s,...p}]),
+  (p,s)=>checkCases({x:p},{x:s},{write:/저장하세요/})
+]) {
+  assert.deepEqual(check(plan,state), []);
+  assert.deepEqual(check({...plan,expectedEnter:null},{...state,enter:null}), []);
+  assert.deepEqual(check(plan,{...state,enter:'read'}).map(h=>h.rule), ['enter']);
+  assert.deepEqual(check(plan,{...state,primary:'close'}).map(h=>h.rule), ['primary']);
+  assert.deepEqual(check(plan,{...state,enabled:['read']}).map(h=>h.rule), ['unavailable']);
+  for (const expectedEnter of ['',false,0]) {
+    assert.throws(()=>check({...plan,expectedEnter},state),TypeError);
+  }
+  assert.throws(()=>check({...plan,explicit:true,expectedEnter:'read'},
+                          {...state,enter:'read'}),TypeError);
+  assert.deepEqual(check({...plan,explicit:true,expectedEnter:null},state).map(h=>h.rule), ['enter']);
+}
+const forged = {...state,expectedEnter:'close'};
+assert.deepEqual(checkCases({x:{expected:'read',blocked:[]}},{x:forged},
+                             {write:/저장하세요/}).map(h=>h.rule), ['enter']);
+"""
+        subprocess.run(["node", "-e", script, str(SCRIPTS / "check-copy.cjs")], check=True)
+
+    @unittest.skipUnless(shutil.which("node"), "requires Node.js")
     def test_actions_in_displayed_states(self):
         script = """
 const assert = require("node:assert/strict");

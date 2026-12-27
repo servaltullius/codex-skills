@@ -1,0 +1,47 @@
+# One-based original lines in the pinned spid-authoring release. Apply edits from the bottom up.
+
+[[file]]
+path = "SKILL.md"
+original = "43ff464169a76b99ec2b375df48804e11e7d764fdcbc621d580b60d4398cd26f"
+
+[[file.edit]]
+start = 17
+remove = 1
+text = '''
+reads SPID lines, starting with the versioned grammar in `references/` — look a
+'''
+
+[[file.edit]]
+start = 135
+remove = 2
+text = '''
+Report measured counts only. Check intended recipients and close exclusions by ID even when
+totals agree. Verify actual distribution separately when in scope.
+'''
+
+[[file.edit]]
+start = 138
+remove = 1
+text = '''
+## Verify the version and grammar
+'''
+
+[[file.edit]]
+start = 146
+remove = 2
+text = '''
+For a missing token or a different target version, check the relevant parser and release notes
+for that exact release. Use a supported equivalent only if it preserves the requested behaviour.
+If evidence is missing, flag the uncertain line and proceed with verified rules.
+
+**Below 7.3.0 a documented feature may not exist yet**: `references/filters.md` marks the
+'''
+
+[[file.edit]]
+start = 177
+remove = 4
+text = '''
+For a dated feature, check the winning DLL's file version against the required release.
+Report conflicting sources and the evidence used. If the version remains uncertain, rely only
+on syntax verified across the plausible releases.
+'''

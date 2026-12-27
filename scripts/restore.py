@@ -19,6 +19,7 @@ OWN = ("design-direction", "evidence-debug", "interview-me", "jungbung-voice",
 DESIGN_FILES = ("references/interfaces.md", "references/publications.md", "references/scenes.md", "references/system.md",
                 "scripts/palettes.py", "scripts/contrast.py", "scripts/audit.cjs", "scripts/check-copy.cjs",
                 "scripts/check-order.py")
+INTERVIEW_FILES = ("references/example.md", "references/handoff.md", "LICENSE-original.txt")
 WORK_FILES = ("references/checkpoint.md", "references/evaluation.md",
               "references/lifecycle.md", "references/operations.md",
               "references/performance.md", "references/refactoring.md",
@@ -69,11 +70,13 @@ class Restore:
     def ready(self, path):
         return path.is_file() or path in self.writes
 
-    def file(self, path, data, *, update=False, executable=False):
+    def file(self, path, data, *, update=False, executable=False, expected=...):
         if exists(path) and (extras.linked(path) or not path.is_file()):
             self.errors.append(f"Protected link or non-file: {path}")
             return
         old = path.read_bytes() if path.exists() else None
+        if expected is not ... and old != expected:
+            raise ValueError(f"File changed while planning: {path}")
         if old == data:
             return
         if old is not None and not update:
@@ -90,6 +93,8 @@ class Restore:
             required.extend(target / name for name in WORK_FILES)
         if target == ROOT / "skills/design-direction":
             required.extend(target / name for name in DESIGN_FILES)
+        if target == ROOT / "skills/interview-me":
+            required.extend(target / name for name in INTERVIEW_FILES)
         if target == ROOT / "skills/jungbung-voice":
             required.append(target / "references/usage.md")
         if target == ROOT / "skills/opus-final-review":
@@ -229,10 +234,17 @@ class Restore:
             self.environment(prefs, paths)
         self.guidance(paths)
 
-    def plan(self):
+    def check_backup(self):
         if not self.saved.resolve().is_relative_to(self.home):
             raise ValueError("Backup path must stay inside the destination home.")
-        if self.args.agents_only:
+
+    def plan(self):
+        self.check_backup()
+        if getattr(self.args, "skills_only", False):
+            for name in ("design-direction", "interview-me"):
+                self.link(self.home / ".agents/skills" / name, ROOT / "skills" / name)
+            extras.prepare(self)
+        elif self.args.agents_only:
             self.agents()
         else:
             self.plan_environment()
@@ -248,6 +260,7 @@ class Restore:
               f"{len(self.gaps)} to review, {len(self.errors)} blocked")
 
     def apply(self):
+        self.check_backup()
         for path, (old, data, executable) in self.writes.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             if old is None:
@@ -307,12 +320,18 @@ def main():
                         help="Windows: preapprove task excerpts for Claude Opus and Gemini Neon consultation")
     parser.add_argument("--guidance-only", action="store_true", help="restore only global AGENTS.md or its WSL link")
     parser.add_argument("--replace-guidance", action="store_true", help="Windows: back up and replace existing AGENTS.md")
+    parser.add_argument("--skills-only", action="store_true",
+                        help="restore just the nine revised skills, without changing profile or permissions")
     parser.add_argument("--agents-only", action="store_true", help="restore only the three personal agent roles")
     parser.add_argument("--replace-agents", action="store_true", help="with --agents-only: back up and replace changed roles")
     parser.add_argument("--repair-links", action="store_true", help="move aside only dangling managed links")
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
     args = parser.parse_args()
+    if args.skills_only and (args.current_profile or args.agents_only or args.guidance_only or args.full
+            or args.replace_guidance or args.match_access or args.auto_consult or args.model or args.mo2_root
+            or args.test_profile or args.mode == "snapshot"):
+        parser.error("--skills-only cannot be combined with snapshot, profile or environment options.")
     if args.current_profile:
         if args.match_access or args.auto_consult or args.mode == "snapshot":
             parser.error("--current-profile conflicts with --match-access, --auto-consult and snapshot.")
@@ -340,7 +359,7 @@ def main():
         parser.error("Use a home outside this checkout.")
     task = Restore(args)
     task.plan()
-    if task.errors or (args.current_profile and args.mode == "apply" and task.gaps):
+    if task.errors or ((args.current_profile or args.skills_only) and args.mode == "apply" and task.gaps):
         return 1
     if args.mode == "apply":
         task.apply()

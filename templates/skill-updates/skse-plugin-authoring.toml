@@ -1,0 +1,126 @@
+# One-based original lines in the pinned skse-plugin-authoring release. Apply edits from the bottom up.
+
+[[file]]
+path = "references/toolchain-setup.md"
+original = "98364b203eee19d37a3f5211f89bef12cfac295e8eeb63d959b9b1b560f672db"
+
+[[file.edit]]
+start = 3
+remove = 3
+text = '''
+For a new scaffold, identify a compatible build environment and validate the build and load
+path early. For existing code, preserve the project's toolchain, dependencies and target runtimes.
+While a prerequisite is missing, continue work that can be checked independently.
+'''
+
+[[file.edit]]
+start = 7
+remove = 1
+text = '''
+The moment a plugin registers Papyrus
+'''
+
+[[file]]
+path = "SKILL.md"
+original = "2036c86e5f7f82a098793584a7106f7505e4a3528eaa7c061914236d1c1f66ff"
+
+[[file.edit]]
+start = 7
+remove = 3
+text = '''
+    Use houseCARL MCP and MO2 for live load-order queries. Build requirements depend on the
+    project. The example scaffold uses MSVC, CMake with vcpkg or xmake, and CommonLibSSE-NG.
+'''
+
+[[file.edit]]
+start = 16
+remove = 1
+text = '''
+An SKSE plugin is a native **C++ DLL** shipped as
+'''
+
+[[file.edit]]
+start = 38
+remove = 1
+text = '''
+  game. Check the toolchain, then the skeleton, then whichever capability the behaviour needs.
+'''
+
+[[file.edit]]
+start = 40
+remove = 1
+text = '''
+  vanilla Papyrus and SKSE cannot provide. Check the toolchain, then use the section below: **both
+'''
+
+[[file.edit]]
+start = 45
+remove = 3
+text = '''
+- **(d) Port an existing plugin.** No complete port recipe is bundled. Compare the source and
+  target headers, layouts, relocations, hooks and loader interfaces. Use the relevant references
+  below and validate each requested runtime separately.
+'''
+
+[[file.edit]]
+start = 49
+remove = 1
+text = '''
+## Toolchain check for implementation work
+'''
+
+[[file.edit]]
+start = 51
+remove = 5
+text = '''
+Preserve an existing project's CommonLib lineage and pin, build system, runtime targets and
+Papyrus pipeline unless changing them is part of the task. Check its presets, scripts, CI and
+vendored dependencies first. Treat the references' setup checklist and lineage defaults as guidance for
+new scaffolds. If a tool is missing, look for an existing installation or a compatible build
+route and resolve prerequisites within authorization. Continue independent edits and checks.
+Report any remaining blocker and distinguish configure, build, load and behaviour actually tested.
+'''
+
+[[file.edit]]
+start = 57
+remove = 2
+text = '''
+For a new project without a specified stack, default to **CMake + vcpkg**. Use xmake when
+requested or already in use. Both file-sets are in the toolchain reference, which marks how far each one
+'''
+
+[[file.edit]]
+start = 63
+remove = 1
+text = '''
+For authorized deployment and live testing, build → deploy → verify. Deploying is plain file placement — copy the built DLL to a
+'''
+
+[[file.edit]]
+start = 122
+remove = 3
+text = '''
+Compile the consumer `.psc` with the project's compiler or build script, preserving import order,
+flags and output paths. Otherwise use `housecarl_compile_script` or a verified equivalent with
+the same inputs. Protect existing outputs before an authorized replacement. The houseCARL tool
+overwrites an existing `.pex` without backup. Verify the generated script and its native binding.
+'''
+
+[[file.edit]]
+start = 131
+remove = 3
+text = '''
+- Read `references/toolchain-setup.md` first for jobs (a) and (b) — use the setup checklist, scaffold
+  and build loop where applicable.
+- Read `references/plugin-skeleton.md` after the toolchain check, for any new plugin: the export triad,
+'''
+
+[[file.edit]]
+start = 184
+remove = 4
+text = '''
+**Default for new scaffolds.** The examples target **alandtse/CommonLibVR branch `ng`**
+(`commonlibsse-ng` @ 4.x) for SE+AE+VR. Check the actual project's headers before applying
+these examples. **CharmedBaryon/CommonLibSSE-NG** is the frozen origin.
+**powerof3/CommonLibSSE `dev`** is a *different* package (`commonlibsse`, no VR) whose idioms may
+'''

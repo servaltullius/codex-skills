@@ -7,9 +7,11 @@ import shutil
 import sys
 import tempfile
 from textwrap import indent
+from types import SimpleNamespace
 import zipfile
 
-from extras import HOUSE, fingerprint, linked
+from extras import HOUSE, fingerprint, linked, plan_upgrade, skill_data, upgrade
+from restore import Restore
 from profiles import TEMPLATES, house_server
 
 ARCHIVE_SHA256 = "9ccf4c68843c0c025ff930911247438ea849eef5e33e34bda9dc2b7f2c0ad9a6"
@@ -64,11 +66,17 @@ def install(archive, home):
         adapt_skills(skills)
         pairs = [(server, house_server(home))]
         for name in HOUSE:
-            if fingerprint(skills / name) != known[name]["sha256"]:
+            if "base_sha256" in known[name]:
+                original = skill_data(skills / name)
+                for rel, data in upgrade(name, original, known[name], "windows").items():
+                    if original[rel] != data:
+                        (skills / name / rel).write_bytes(data)
+            if fingerprint(skills / name, side="windows") != known[name]["sha256"]:
                 raise ValueError(f"Unexpected skill contents: {name}")
             pairs.append((skills / name, home / ".agents/skills" / name))
 
         # Preflight all destinations to avoid mixing an older server with new skills.
+        updates = Restore(SimpleNamespace(home=home, windows_home=home, agents_only=False))
         pending = []
         for source, target in pairs:
             if not target.parent.resolve().is_relative_to(home):
@@ -84,8 +92,13 @@ def install(archive, home):
                         existing = target / f.relative_to(server)
                         if not existing.is_file() or existing.read_bytes() != f.read_bytes():
                             raise ValueError(f"Existing server differs: {existing}")
-            elif fingerprint(target) != known[source.name]["sha256"]:
+            elif "base_sha256" in known[source.name]:
+                plan_upgrade(updates, source.name, target, source, known[source.name], "windows")
+            elif fingerprint(target, side="windows") != known[source.name]["sha256"]:
                 raise ValueError(f"Existing skill differs: {target}")
+        if updates.errors or updates.gaps:
+            raise ValueError("; ".join(updates.errors + updates.gaps))
+        updates.apply()
         for source, target in pending:
             target.parent.mkdir(parents=True, exist_ok=True)
             source.rename(target)

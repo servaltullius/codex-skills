@@ -28,9 +28,11 @@ function checkStates(rows, instructions = {}) {
       pattern.global || pattern.sticky || pattern.test(''))) {
     throw new TypeError('Expected command IDs and non-empty, stateless instruction patterns');
   }
-  rows.forEach(({title, enabled, primary, expected, enter, advised, visible, explicit = false}, index) => {
+  rows.forEach(({title, enabled, primary, expected, enter, advised, visible, explicit = false,
+                 expectedEnter = explicit ? null : expected}, index) => {
     if (typeof title !== 'string' || typeof explicit !== 'boolean' ||
-        ![primary, expected, enter].every(x => x === null || id(x)) ||
+        (explicit && expectedEnter !== null) ||
+        ![primary, expected, enter, expectedEnter].every(x => x === null || id(x)) ||
         ![enabled, advised].every(xs => Array.isArray(xs) && xs.every(id))) {
       throw new TypeError('Invalid state at ' + index);
     }
@@ -39,7 +41,7 @@ function checkStates(rows, instructions = {}) {
     else if (seen.has(key)) hits.push({index, rule: 'same-title', first: seen.get(key)});
     else seen.set(key, index);
     if (primary !== expected) hits.push({index, rule: 'primary'});
-    if (enter !== (explicit ? null : expected)) hits.push({index, rule: 'enter'});
+    if (enter !== expectedEnter) hits.push({index, rule: 'enter'});
     for (const command of new Set([primary, enter, ...advised])) {
       if (command !== null && !enabled.includes(command)) hits.push({index, rule: 'unavailable', command});
     }
@@ -69,7 +71,7 @@ function checkCases(plan, actual, instructions) {
     throw new TypeError('Specify expected cases and instruction patterns');
   const hits = [];
   const normalize = text => text.normalize('NFC').replace(/\s+/gu, ' ').trim();
-  for (const [name, {expected, blocked, explicit = false, minRows = 1,
+  for (const [name, {expected, expectedEnter, blocked, explicit = false, minRows = 1,
     distinctFrom = [], requireTitle, requireInfo}] of entries) {
     if (!Array.isArray(blocked) || !Number.isInteger(minRows) || minRows < 0)
       throw new TypeError('Expected blocked IDs and a non-negative row count for ' + name);
@@ -91,7 +93,7 @@ function checkCases(plan, actual, instructions) {
       if (enabled.includes(command)) hits.push({name, rule:'enabled-while-blocked', command});
     }
     const visible = [title, message, ...rows];
-    const status = {title, enabled, primary, enter, advised, expected, explicit, visible};
+    const status = {title, enabled, primary, enter, advised, expected, expectedEnter, explicit, visible};
     for (const hit of checkStates([status], instructions)) hits.push({name, ...hit});
     // The command can be right even when the explanation or the specific
     // object to act on is lost. A label in a lower row cannot stand in for it.
