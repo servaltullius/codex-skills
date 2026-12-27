@@ -62,9 +62,27 @@ bash scripts/install-wsl.sh check --skills-only
 - [기준 해시](../templates/components.json)에 등록된 구판과 개선판을 지원한다. 구판은 [수정 내역](../templates/skill-updates)을 적용해 최종 해시를 검증한다. 개인 수정이나 잘못된 링크가 있으면 `--skills-only`는 쓰기 전에 멈춘다. 교체 전 파일은 각 홈의 `.codex-skills/backups/<시각>/.agents/skills/`에 남긴다. 구판·개선판 파일이 섞였거나 일부가 빠졌다면 검증된 복구 폴더를 지정해 같은 명령으로 재개한다. 새 파일을 쓰다가 끊겨 내용이 잘렸다면 개인 수정과 구별할 수 없어 중단한다. 해당 스킬 폴더를 설치 경로 밖에 보관한 뒤 빈 대상에 복원하고 보관본의 변경을 대조한다.
 - 예전 백업 안의 설치기는 그때의 지침을 복원한다. 개선판으로 복구할 때는 이 변경이 포함된 저장소의 설치기에 기존 복구 폴더를 지정한다. 스킬 전용 사본에는 전체 운영 환경용 외부 실행 파일과 패키지가 필요 없다.
 
+## 기존 운영 설정 갱신
+
+기존 설치를 유지하며 [운영 설정](../templates/current.toml)만 맞출 때 쓴다. Windows에서 먼저 실행한다. 프로젝트 파일 읽기 한도와 도구 결과의 한도를 조정하며 모델의 컨텍스트 크기와 자동 압축, 기존 접근·승인 정책은 건드리지 않는다. 일반 설치와 달리 기존의 알려진 값도 갱신한다. 별도 설정이나 다른 Ghidra 등록이 있으면 적용을 중단하므로 해당 값을 확인한다.
+
+```powershell
+python -B -X utf8 scripts/restore.py plan --runtime-only
+python -B -X utf8 scripts/restore.py apply --runtime-only
+python -B -X utf8 scripts/restore.py check --runtime-only
+wsl.exe -d Ubuntu --exec bash scripts/install-wsl.sh plan --runtime-only
+wsl.exe -d Ubuntu --exec bash scripts/install-wsl.sh apply --runtime-only
+wsl.exe -d Ubuntu --exec bash scripts/install-wsl.sh check --runtime-only
+```
+
+- 위 명령과 함께 [전역 지침](#전역-지침만-복원)과 [역할 파일](#개인-역할만-복원)도 갱신한다. 설치된 Ghidra SE·AE17은 [지연 연결](ghidra.md)로 전환한다. 다른 MCP를 추가하지 않는다. WSL에만 전용 서버가 있거나 중계기 파일이 달라졌다면 Windows의 세 명령에 `--replace-relay`를 붙인다. 변경 내역을 검토하고 적용하면 기존 파일을 백업하고 `~/.codex/bin/ghidra_lazy.py`를 설치한다. Windows에 별도 서버 등록은 생성하지 않는다.
+- Windows의 구형 `[computer_use.windows.always_allowed_app_ids]`가 무시된다는 경고를 확인했다면 Windows 쪽 세 명령에만 `--archive-legacy-app-ids`를 붙일 수 있다. 참인 항목만 있는 기존 표를 주석으로 보관한다. 앱 권한을 부여하지 않는다. 필요한 앱은 Codex에서 개별 확인한다.
+- 이전 파일은 각 홈의 `.codex-skills/backups/<시각>` 아래 원래 상대 경로에 저장된다. 되돌릴 때는 변경 후에 추가한 값이 없는지 먼저 비교한다. 편집 중인 세션을 마친 뒤 해당 갱신 전 설정과 역할 파일, Windows의 전역 지침을 각각 복구한다. WSL 지침은 Windows 파일을 가리킨다. 새로 만든 중계기는 기존 등록을 복구하면 사용하지 않는다. 메모리 파일은 설정 복구와 별개로 보존된다.
+- 새 대화에서 해당 프로젝트의 `codex debug prompt-input`으로 지침을 점검한다. 민감한 대화에서 메모리를 쓰지 않으려면 `/memories`에서 조정한다. [조건과 확인 결과](runtime.md)를 참고한다.
+
 ## 현재 운영 환경 복원
 
-2026-12-21 복원 구성을 기준으로 12월 27일에 서브에이전트·전역 지침과 스킬 9개를 갱신했다. Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 `commit.txt`와 같은 버전의 저장소를 복제한다. 오프라인에서는 동봉된 `source`를 복구 폴더 밖의 고정 폴더에 따로 복사한다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
+2026-12-21 복원 구성을 기준으로 12월 27일에 서브에이전트·전역 지침과 스킬 9개를 갱신했다. 이번 운영 백업처럼 `commit.txt`가 없는 작업 사본은 동봉된 `source`를 Windows와 WSL이 계속 읽을 수 있는 **고정 폴더**에 따로 복사한다. 예전 백업의 커밋에는 새 설치 모듈이 없다. 커밋이 명시된 백업은 해당 커밋을 복제해도 된다. 이 사본에는 Git 이력이 없다. 양쪽에서 스킬을 이 위치로 연결하므로 설치 후에도 옮기거나 지우지 않는다.
 
 고정 폴더에서 [Windows 준비](#1-windows에서-준비)를 마치고, 기존 2·3단계의 설치 명령 대신 다음 명령을 사용한다. WSL에도 Linux용 Node.js와 Codex CLI를 준비한다.
 
@@ -72,8 +90,11 @@ bash scripts/install-wsl.sh check --skills-only
 
 | 항목 | Windows | WSL |
 | --- | --- | --- |
-| 추론 강도 | XHigh | High |
-| 메모리 사용·생성, 프로젝트 지침 | 끔 | 끔 |
+| 메인 추론 강도 | XHigh | XHigh |
+| 기본·sol_worker / astra_review / sol_deep | High / XHigh / Max | Windows와 동일 |
+| 동시 하위 스레드 설정 | 6 | 6 |
+| 메모리 사용·생성 | 켬, 외부 맥락 사용 시 생성 제외 | Windows와 동일 |
+| 프로젝트 지침 / 도구 결과 | 32,768바이트 / 16,000토큰 | Windows와 동일 |
 | 전역 지침, 스킬 설명 | 켬 | Windows와 동일 |
 | 활성 커스텀 스킬 | 저장소 7개, houseCARL 계열 9개, refactor | 같은 17개 |
 | 메인·기본 서브에이전트 모델 | GPT-6.3 Astra | GPT-6.3 Astra |
@@ -253,6 +274,7 @@ python scripts\fetch-deps.py $next
 python scripts\fetch-deps.py $next --check
 .\scripts\install-windows.ps1 check --current-profile --bundle $next
 wsl.exe --exec bash scripts/install-wsl.sh check --current-profile --bundle $linuxNext
+if (git status --porcelain --untracked-files=all) { throw "변경 및 신규 파일을 확인하고 커밋한 뒤 커밋 번호를 기록하세요." }
 git rev-parse HEAD | Set-Content -Encoding ascii (Join-Path $next 'commit.txt')
 ```
 
@@ -272,5 +294,5 @@ python -B scripts/audit_rollout.py "$HOME/.codex/sessions/YYYY/MM/DD/rollout-파
 
 - 전체 대화의 합계를 보려면 경로만 준다. 한 회차만 확인하려면 `--turn <turn_id>`를 붙인다. `--require`를 쓰면 선택 범위에서 codex-team 전문 조회 명령과 지정 역할의 시작을 모두 확인해야 종료 코드 0을 반환한다. 미확인은 1, 입력 오류는 2다. 어떤 역할이 필요한지는 실제 과제와 지침으로 판단한다.
 - `skill.*.read`는 완료된 셸 명령에서 찾은 Get-Content 또는 cat 조회다. 일부만 요청한 명령은 `limited`, 명령 실패 등은 `unconfirmed`다. 출력이 잘렸거나 여러 명령 중 일부가 실패할 수 있어 실제 숙지 여부는 알 수 없다.
-- `request`는 분담 요청, `started`는 요청 ID와 일치하는 시작 이벤트다. 역할명이 보이지 않으면 모델과 추론 강도로 추정한 `profile`을 따로 표시한다. `consult.*.check`는 사전 점검, `attempt`는 consult.ps1 호출 시도다. 전송 성공이나 답변 반영 여부는 결과 기록에서 확인한다.
+- `request`는 분담 요청, `started`는 요청 ID와 일치하는 시작 이벤트다. 요청에 연결되지 않으면 `profile.<모델>.<추론 강도>`로만 표시한다. 여러 역할이 같은 설정을 쓸 수 있다. `consult.*.check`는 사전 점검, `attempt`는 consult.ps1 호출 시도다. 전송 성공이나 답변 반영 여부는 결과 기록에서 확인한다.
 - 동적 경로, 다른 도구, 암호화된 호출과 이벤트가 빠진 기록은 놓칠 수 있다. 진행 중인 파일의 마지막 줄이 불완전하면 `incomplete_tail`로 표시한다. 원문이나 자문 내용을 출력하지 않는다.

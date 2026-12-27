@@ -43,7 +43,7 @@ class AuditTests(unittest.TestCase):
         start = item("SubAgentActivity", id="1", kind="started")
         opaque = item("SubAgentActivity", id="2", kind="started", model="gpt-6.3-astra", reasoning_effort="high")
         self.assertEqual(dict(audit([request, start, start, opaque], "a")),
-                         {"request.sol_deep": 1, "started.sol_deep": 1, "profile.astra_review": 1})
+                         {"request.sol_deep": 1, "started.sol_deep": 1, "profile.gpt-6.3-astra.high": 1})
         self.assertFalse(audit([request, start], "b"))
 
     def test_active_file(self):

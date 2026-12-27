@@ -7,7 +7,7 @@
 | Codex | Windows 앱 26.1215.4371.0, 양쪽 CLI 0.179.0 | 각 OS에서 별도 설치하고 로그인한다. WSL의 비대화형 실행기는 nvm 기본 버전의 CLI를 사용한다. |
 | [houseCARL](https://github.com/Avick3110/houseCARL/releases/tag/v2.2.3) | 2.2.3 | 배포 ZIP의 서버와 전문 스킬 8개, 로컬 진입 스킬 1개를 `prepare-windows.ps1 -InstallTools`로 설치할 수 있다. MO2 연동은 해당 인스턴스에서 확인한다. |
 | [Cua Driver](https://github.com/trycua/cua/tree/main/libs/cua-driver/rust) | 0.73.1 | Windows 드라이버는 별도 설치한다. 복구 폴더는 스킬과 정션을 복원한다. 기본 Computer Use를 우선한다. |
-| [GhidraMCP](https://github.com/LaurieWired/GhidraMCP/releases/tag/2.0) | 2.0.0 | uv 도구는 배포 ZIP의 wheel을 사용한다. Ghidra 12.1.4, Java, 확장, 사용자 분석 프로젝트는 별도 준비한다. |
+| [GhidraMCP](https://github.com/LaurieWired/GhidraMCP/releases/tag/2.0) | 2.0.0 | uv 도구는 배포 ZIP의 wheel과 pyghidra 3.1.0을 사용한다. [지연 연결](ghidra.md)에 필요한 Ghidra 12.1.4, Java, 확장, 사용자 분석 프로젝트는 별도 준비한다. |
 | [DevBench](https://github.com/alandtse/devbench/releases/tag/v1.41.0) | 공식 1.41.0 | 같은 릴리스의 모드와 Windows 브리지를 사용한다. |
 | [SPS Controls](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.1.0) | 1.1.0 프리릴리스 | `SPSControls-1.1.0-candidate.zip`을 DevBench와 별도 모드로 설치한다. [대상 런타임](https://github.com/servaltullius/SPS-DevBench-Controls/tree/v1.1.0)에 맞는 SKSE와 Address Library가 필요하다. 이전 버전과 동시에 활성화하지 않는다. |
 
@@ -32,7 +32,7 @@
 | `openaiDeveloperDocs` | HTTPS | 기본 등록 없음 |
 | `housecarl` | 사용자 로컬 서버 | 같은 Windows 서버, `--contentRoot`와 작업 폴더 지정 |
 | `ghidra` | Windows 실행 파일 | 같은 실행 파일을 WSL 경로로 호출 |
-| `ghidra-se`, `ghidra-ae17` | Windows 루프백 8091, 8092 | Windows Python과 로컬 중계 스크립트를 사용 |
+| `ghidra-se`, `ghidra-ae17` | 운영 프로필은 지연 연결, 일반 `--full`은 8091·8092 직접 연결 | Windows Python 사용. 운영 프로필은 공용 지연 중계기, 일반 `--full`은 기존 브리지 |
 | `devbench-se` | MO2의 브리지를 `--game se`로 호출 | 같은 파일의 WSL 마운트 경로 |
 | `node_repl` | 앱이 만든 런타임과 파이프 | 복원 대상에서 제외 |
 

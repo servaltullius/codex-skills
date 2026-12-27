@@ -46,7 +46,7 @@ if (!(Test-Path -LiteralPath (Join-Path $bin 'ghidra-mcp.exe'))) {
     try {
         $env:UV_TOOL_BIN_DIR = $bin
         $env:UV_TOOL_DIR = $uv
-        & uv.exe tool install --python 3.13 (Join-Path $tmp.FullName $wheel)
+        & uv.exe tool install --python 3.13 --with 'pyghidra==3.1.0' --with 'mcp==1.30.0' (Join-Path $tmp.FullName $wheel)
         if ($LASTEXITCODE) { throw 'GhidraMCP installation failed.' }
     } finally {
         $env:UV_TOOL_BIN_DIR = $priorBin

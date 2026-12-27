@@ -46,15 +46,19 @@ class TestFiles(unittest.TestCase):
                 parsed = tomllib.loads(text)
                 self.assertEqual(parsed["model"], "gpt-6.3-astra")
                 self.assertEqual(parsed["agents"]["default_subagent_model"], "gpt-6.3-astra")
-                self.assertEqual(parsed["model_reasoning_effort"], "xhigh" if side == "windows" else "high")
+                self.assertEqual(parsed["model_reasoning_effort"], "xhigh")
                 self.assertEqual(parsed["sandbox_mode"], "danger-full-access")
                 self.assertEqual(parsed["approval_policy"], "on-request")
                 self.assertEqual(parsed["approvals_reviewer"], "auto_review")
-                self.assertEqual(parsed["project_doc_max_bytes"], 0)
+                self.assertEqual(parsed["project_doc_max_bytes"], 32768)
+                self.assertEqual(parsed["agents"]["default_subagent_reasoning_effort"], "high")
+                self.assertEqual(parsed["agents"]["max_concurrent_threads_per_session"], 6)
+                self.assertEqual(parsed["tool_output_token_limit"], 16000)
                 self.assertTrue(parsed["features"]["other"])
                 self.assertIs(parsed["features"]["omit_skill_descriptions"], False)
-                self.assertIs(parsed["features"]["memories"], False)
-                self.assertEqual(parsed["memories"], {"generate_memories": False, "use_memories": False})
+                self.assertIs(parsed["features"]["memories"], True)
+                self.assertEqual(parsed["memories"], {"generate_memories": True, "use_memories": True,
+                                                      "disable_on_external_context": True})
                 entries = parsed["skills"]["config"]
                 disabled = {e["name"] if "name" in e else Path(e["path"]).parent.name
                             for e in entries if e["enabled"] is False}
@@ -326,7 +330,7 @@ class Install(unittest.TestCase):
                          {"paseo-advisor", "paseo-committee", "paseo-plugin"})
         self.assertEqual((handoff / "SKILL.md").read_bytes(), b"upstream")
         self.assertIn("allow_implicit_invocation: false", (handoff / "agents/openai.yaml").read_text())
-        for name, effort in (("sol_worker", "medium"), ("sol_deep", "xhigh"), ("astra_review", "high")):
+        for name, effort in (("sol_worker", "high"), ("sol_deep", "max"), ("astra_review", "xhigh")):
             agent = tomllib.loads((home / "agents" / (name + ".toml")).read_text(encoding="utf-8"))
             self.assertEqual((agent["name"], agent["model_reasoning_effort"]), (name, effort))
             self.assertEqual(agent["model"], "gpt-6.3-astra")

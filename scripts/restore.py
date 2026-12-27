@@ -11,6 +11,7 @@ import tempfile
 import tomllib
 
 import extras
+import tuning
 from profiles import WINDOWS, TEMPLATES, build, merge, mounted, windows_home
 
 ROOT = TEMPLATES.parent
@@ -210,6 +211,8 @@ class Restore:
             self.link(skills / name, ROOT / "skills" / name)
         if self.args.full:
             extras.prepare(self)
+        if self.args.current_profile:
+            tuning.relay(self)
         self.profile(mo2)
         if WINDOWS or self.args.current_profile:
             self.agents()
@@ -240,7 +243,9 @@ class Restore:
 
     def plan(self):
         self.check_backup()
-        if getattr(self.args, "skills_only", False):
+        if getattr(self.args, "runtime_only", False):
+            tuning.plan(self)
+        elif getattr(self.args, "skills_only", False):
             for name in ("design-direction", "interview-me"):
                 self.link(self.home / ".agents/skills" / name, ROOT / "skills" / name)
             extras.prepare(self)
@@ -323,11 +328,26 @@ def main():
     parser.add_argument("--skills-only", action="store_true",
                         help="restore just the nine revised skills, without changing profile or permissions")
     parser.add_argument("--agents-only", action="store_true", help="restore only the three personal agent roles")
+    parser.add_argument("--runtime-only", action="store_true",
+                        help="migrate recognized runtime settings and existing SE/AE17 registrations")
+    parser.add_argument("--archive-legacy-app-ids", action="store_true",
+                        help="Windows --runtime-only: comment out obsolete allow entries without granting access")
+    parser.add_argument("--replace-relay", action="store_true",
+                        help="Windows --runtime-only: install or back up and replace the shared Ghidra relay")
     parser.add_argument("--replace-agents", action="store_true", help="with --agents-only: back up and replace changed roles")
     parser.add_argument("--repair-links", action="store_true", help="move aside only dangling managed links")
     parser.add_argument("--match-access", action="store_true",
                         help="Windows only: restore unrestricted access and no prompts on a fresh profile")
     args = parser.parse_args()
+    if args.archive_legacy_app_ids and not (WINDOWS and args.runtime_only):
+        parser.error("--archive-legacy-app-ids requires Windows --runtime-only.")
+    if args.replace_relay and not (WINDOWS and args.runtime_only):
+        parser.error("--replace-relay requires Windows --runtime-only.")
+    if args.runtime_only and (args.current_profile or args.skills_only or args.agents_only or args.guidance_only
+            or args.full or args.replace_guidance or args.replace_agents or args.match_access or args.auto_consult
+            or args.model or args.mo2_root or args.test_profile or args.bundle or args.repair_links
+            or args.mode == "snapshot"):
+        parser.error("--runtime-only cannot be combined with snapshot, profile or environment options.")
     if args.skills_only and (args.current_profile or args.agents_only or args.guidance_only or args.full
             or args.replace_guidance or args.match_access or args.auto_consult or args.model or args.mo2_root
             or args.test_profile or args.mode == "snapshot"):
@@ -359,7 +379,7 @@ def main():
         parser.error("Use a home outside this checkout.")
     task = Restore(args)
     task.plan()
-    if task.errors or ((args.current_profile or args.skills_only) and args.mode == "apply" and task.gaps):
+    if task.errors or ((args.current_profile or args.skills_only or args.runtime_only) and args.mode == "apply" and task.gaps):
         return 1
     if args.mode == "apply":
         task.apply()

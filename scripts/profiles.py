@@ -44,7 +44,7 @@ def house_server(wh):
     return side if (side / "housecarl-mcp.exe").is_file() else root / "server"
 
 
-def servers(wh, mo2):
+def servers(wh, mo2, *, lazy=False):
     """Commands use the caller's OS. Windows processes receive native arguments."""
     house = house_server(wh) / "housecarl-mcp.exe"
     ghidra = wh / ".local/bin/ghidra-mcp.exe"
@@ -60,6 +60,10 @@ def servers(wh, mo2):
         url = f"http://127.0.0.1:{port}/mcp"
         item = ({"url": url}, [ghidra]) if WINDOWS else (
             {"command": str(python), "args": [win(proxy), url]}, [python, proxy])
+        if lazy:
+            relay = wh / ".codex/bin/ghidra_lazy.py"
+            item = ({"command": str(python), "args": [win(relay), flavor],
+                     "startup_timeout_sec": 30, "tool_timeout_sec": 120}, [python, relay])
         catalog["ghidra-" + flavor] = item
     if mo2:
         bridge = mo2 / "TOOLS/devbench-bridge/devbench-bridge.exe"
@@ -99,7 +103,7 @@ def build(name, args, wh, mo2, missing, ready):
             for filename in ["TOOLS/mo2-lock.ps1", "ModOrganizer.exe", "Stock Game/SkyrimSE.exe"]:
                 if not (mo2 / filename).is_file():
                     missing("MO2 dependency " + filename)
-    for key, (config, deps) in servers(wh, mo2).items():
+    for key, (config, deps) in servers(wh, mo2, lazy=args.current_profile).items():
         if not args.full and key != "devbench-se":
             continue
         if all(ready(path) for path in deps):

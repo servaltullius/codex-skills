@@ -83,7 +83,8 @@ def audit(lines, turn=None):
         if call in roles:
             counts[f"started.{roles[call]}"] += 1
         else:
-            counts[f"profile.{PROFILES.get(profile, 'unknown')}"] += 1
+            # Effort is shared by multiple roles and changes between installations.
+            counts[f"profile.{profile[0] or 'unknown'}.{profile[1] or 'unknown'}"] += 1
     return counts
 
 
