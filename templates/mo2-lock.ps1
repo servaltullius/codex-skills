@@ -6,10 +6,10 @@ instance already running, with its profile. Before a session launches MO2 or the
 profile, an INI or a mod file for a test, it takes this lock; it releases the lock after the game and MO2 have exited
 and its temporary changes are undone. The lock is advisory: only tools that call this script honour it.
 
-Claude and Codex line up for the game in one queue. Take a turn first, then acquire. Do not wait for the lock itself:
-a watcher that grabs a freed lock blocks the session whose turn has come. An owner whose name starts with "Codex"
-must pass the turn's ticket id; other owners may. Such a lock can be renewed only during that turn or a later one taken
-with --mo2-id. No lock can be renewed once it has expired and another session has the turn. Rules: %USERPROFILE%\.claude\skills\pc-queue\SKILL.md
+Every session and tool lines up for the game in one queue. Take a turn first, then acquire. Do not wait for the lock
+itself: a watcher that grabs a freed lock blocks the session whose turn has come. Where the queue is installed, acquire
+needs the turn's ticket id. Pass it with -Turn after "take". Inside "pcq.py run --game" the script finds it by itself.
+Such a lock can be renewed only during that turn or a later one taken with --mo2-id. No lock can be renewed once it has expired and another session has the turn. Rules: %USERPROFILE%\.claude\skills\pc-queue\SKILL.md
   python "$HOME\.claude\skills\pc-queue\scripts\pcq.py" take --game --minutes 30 --name <what>
 
   mo2-lock.ps1 acquire -Owner <session or tool> -Purpose <what> [-Profile <name>] [-LeaseMinutes 30] [-Turn <ticket id>]
@@ -115,7 +115,6 @@ function Get-TurnProblem {
     if (-not [IO.File]::Exists((Join-Path $env:USERPROFILE '.claude\skills\pc-queue\SKILL.md'))) { return }  # no queue here
     if (-not $Turn -and $env:PCQ_HELD) {  # inside pcq.py run
         $outer = $env:PCQ_HELD | ConvertFrom-Json
-        if ($outer.game -and -not $outer.id) { return }  # a queue version that does not pass the ticket id
         $script:Turn = $outer.id
     }
     if (-not $Turn) { return 'take a game turn in the queue first' }
@@ -179,14 +178,12 @@ switch ($Action.ToLowerInvariant()) {
     }
     'acquire' {
         if (-not $Owner -or -not $Purpose) { Out-Result 2 @{ error = '-Owner and -Purpose are required' } }
-        if ($Turn -or $Owner -like 'Codex*') {
-            $problem = Get-TurnProblem
-            if ($problem) {
-                Out-Result 9 @{ error = $problem; turn = $Turn
-                    next = 'If you hold a game turn, acquire with -Turn and its ticket id (pcq.py status lists them). Otherwise run ' +
-                        'python "$HOME\.claude\skills\pc-queue\scripts\pcq.py" take --game --minutes 30 --name DevBench' +
-                        ' to wait for a turn; it prints the id. Do not watch the lock file.' }
-            }
+        $problem = Get-TurnProblem
+        if ($problem) {
+            Out-Result 9 @{ error = $problem; turn = $Turn
+                next = 'If you hold a game turn, acquire with -Turn and its ticket id (pcq.py status lists them). Otherwise run ' +
+                    'python "$HOME\.claude\skills\pc-queue\scripts\pcq.py" take --game --minutes 30 --name DevBench' +
+                    ' to wait for a turn; it prints the id. Do not watch the lock file.' }
         }
         $running = Get-Running
         $lock = Read-Lock

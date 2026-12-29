@@ -617,7 +617,7 @@ class Install(unittest.TestCase):
         lease = json.loads(subprocess.check_output([
             *ps, "-File", str(tool), "acquire", "-Owner", "test", "-Purpose", "test",
             "-Profile", "fixture", "-ProcessNames", "NoSuchFixtureProcess",
-        ]))
+        ], env=os.environ | {"USERPROFILE": str(self.base)}))  # a home without the queue
         env = dict(os.environ, FIXTURE_ROOT=str(self.base), FIXTURE_LOCK=lease["lock"]["id"],
                    SESSION_SCRIPT=str(ROOT / "skills/skyrim-devbench/scripts/session.ps1"))
         command = """
@@ -664,7 +664,8 @@ class Install(unittest.TestCase):
         ps = ["powershell.exe", "-NoProfile", "-File"]
 
         def lease(*args):
-            out = subprocess.check_output([*ps, str(tool), *args, "-ProcessNames", "NoSuchFixtureProcess"])
+            out = subprocess.check_output([*ps, str(tool), *args, "-ProcessNames", "NoSuchFixtureProcess"],
+                                          env=os.environ | {"USERPROFILE": str(self.base)})  # a home without the queue
             return json.loads(out)
 
         result = lease("acquire", "-Owner", "test", "-Purpose", "test", "-Profile", "fixture")
@@ -771,7 +772,7 @@ class Install(unittest.TestCase):
         self.assertEqual(finish(start("acquire -Owner test -Purpose test -Turn abc123"))["exit"], 9)
 
     @unittest.skipUnless(WINDOWS, "Windows PowerShell fixture")
-    def test_codex_lease_needs_a_queue_turn(self):
+    def test_lease_needs_a_queue_turn(self):
         start, finish, queue, _ = self.lock_tool()
         skill, now = self.base / ".claude/skills/pc-queue/SKILL.md", time.time()
 
@@ -815,17 +816,18 @@ class Install(unittest.TestCase):
                            ("abcdef", 9), ("000000", 9), ("../aaaaaa", 9)]:
             with self.subTest(turn=turn):
                 self.assertEqual(acquire("Codex-Test-1", "-Turn", turn), code)
-        self.assertEqual(acquire("Claude 1234"), 0, "other owners keep their calls")
-        self.assertEqual(acquire("Claude 1234", "-Turn", "cccccc"), 9, "a named turn is always checked")
+        self.assertEqual(acquire("Claude 1234"), 9, "every owner needs a turn")
+        self.assertEqual(acquire("Tullius Widgets", "-Turn", "aaaaaa"), 0)
+        self.assertEqual(acquire("Claude 1234", "-Turn", "cccccc"), 9, "a waiting ticket is not a turn")
         self.assertEqual(acquire("codex-1", PCQ_HELD='{"game": true, "id": "bbbbbb"}'), 0, "inside pcq.py run --game")
         self.assertEqual(acquire("codex-1", PCQ_HELD='{"game": true, "id": "b0b0b0"}'), 9, "left over from a killed run")
-        self.assertEqual(acquire("codex-1", PCQ_HELD='{"cpu": 4, "game": true}'), 0, "a queue version that gives no id")
+        self.assertEqual(acquire("codex-1", PCQ_HELD='{"cpu": 4, "game": true}'), 9, "a turn is known only by its ticket")
         self.assertEqual(acquire("codex-1", PCQ_HELD='{"cpu": 4, "game": false}'), 9, "inside a build")
 
         refused = lease("acquire", "-Owner", "Codex-1", "-Purpose", "test")
         self.assertIn("take --game", refused["next"])
         self.assertFalse((self.base / ".mo2-lock.json").exists())
-        held = lease("acquire", "-Owner", "Claude 1234", "-Purpose", "test")["lock"]["id"]
+        held = lease("acquire", "-Owner", "Claude 1234", "-Purpose", "test", "-Turn", "aaaaaa")["lock"]["id"]
         self.assertEqual(acquire("Codex-1"), 9, "line up instead of watching the lock")
         self.assertEqual(acquire("Codex-1", "-Turn", "aaaaaa"), 3)
         for action in ("renew", "release"):
@@ -843,8 +845,10 @@ class Install(unittest.TestCase):
         (queue / "abc123.ticket").unlink()
         self.assertEqual(lease("release", "-Id", held)["exit"], 0)
 
-        # An owner without -Turn: the queue gives the next turn only after the lock has expired.
+        # A lock taken before the queue was installed names no turn. The queue gives the next turn only after it has expired.
+        skill.unlink()
         held = lease("acquire", "-Owner", "Claude 1234", "-Purpose", "test", "-LeaseMinutes", "0")["lock"]
+        skill.touch()
         for name, since_expiry, ticket, code in [
             ("next session's take", 0.5, {"until": now + 600}, 9),
             ("next session's run", 0.5, {"id": "bbbbbb"}, 9),
