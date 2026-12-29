@@ -114,7 +114,7 @@ bash scripts/install-wsl.sh check
 
 ## 선택 훅
 
-설치기는 훅을 켜지 않는다. 쓰려면 `%USERPROFILE%\.codex\hooks.json`(WSL은 `~/.codex/hooks.json`)에 등록한 뒤 Codex 앱의 Settings > Hooks나 CLI의 `/hooks`에서 검토하고 신뢰한다. 신뢰하기 전에는 실행되지 않는다. 두 훅 모두 Python 표준 라이브러리만 사용한다.
+설치기는 훅을 켜지 않는다. 쓰려면 `%USERPROFILE%\.codex\hooks.json`(WSL은 `~/.codex/hooks.json`)에 등록한 뒤 Codex 앱의 Settings > Hooks나 CLI의 `/hooks`에서 검토하고 신뢰한다. 신뢰하기 전에는 실행되지 않는다. 세 훅 모두 Python 표준 라이브러리만 사용한다.
 
 - [language_guard.py](scripts/hooks/language_guard.py)는 최종 답변을 보낼 때 한 턴에 한 번만 재검토를 요청한다. 진행 중에 이미 보낸 메시지는 검사하지 못한다.
   - 같은 턴의 마지막 요청이 “계속 진행해 줘” 같은 짧은 진행 지시이고 답변에 다음 단계 제안이 보이면, 원래 승인 범위에서 미완료 작업이 남았는지 다시 판단하게 한다. 새 권한을 주지 않는다. 대화 기록이나 턴 식별자가 없으면 이 점검을 건너뛴다. 문구로 판별하므로 놓치거나 불필요하게 다시 확인할 수 있다.
@@ -124,7 +124,9 @@ bash scripts/install-wsl.sh check
   - Python·JavaScript 등에서는 명령 문자열, 인자 배열, `api.nexusmods.com` 대상 쓰기 요청을 찾는다. 코드를 실행하지 않고 판별하므로 동적으로 조립한 명령은 놓치거나 예시 문자열을 차단할 수 있다.
   - 검토 후 거부 사유에 나온 `CODEX_PUBLISH_REVIEWED=<해시>`를 명령 앞에 붙인다. PowerShell은 `$env:CODEX_PUBLISH_REVIEWED='<해시>';`, 스크립트는 첫 줄에 `# CODEX_PUBLISH_REVIEWED=<해시>` 또는 `// CODEX_PUBLISH_REVIEWED=<해시>`를 쓴다. 배치는 한 명령에 표시한다. 코드나 배치의 명령·순서가 바뀌면 다시 검토한다.
 
-저장소를 `G:\projects\codex-skills`에 복제했다면 다음처럼 등록한다. Windows는 `commandWindows`, WSL은 `command`를 사용하므로 WSL의 `~/.codex/hooks.json`은 Windows 파일에 심볼릭 링크로 연결해도 된다.
+- `hold_for_measurement.py`는 다른 세션이 공용 대기열에서 단독 측정(`pcq.py --alone`)을 하는 동안 새 셸 명령을 붙잡고, 측정이 끝나면 시작하게 하는 PreToolUse 훅이다. Claude와 함께 쓰는 파일이라 이 저장소가 아니라 `~/.claude/skills/global/hooks`에 있다. 명령 하나를 한 시간까지 붙잡으므로 `timeout`을 3700으로 적는다. 대기열 도구가 없는 PC에는 등록하지 않는다.
+
+저장소를 `G:\projects\codex-skills`에 복제했다면 다음처럼 등록한다. `<사용자>`는 Windows 사용자 폴더 이름으로 바꾼다. Windows는 `commandWindows`, WSL은 `command`를 사용하므로 WSL의 `~/.codex/hooks.json`은 Windows 파일에 심볼릭 링크로 연결해도 된다.
 
 ```json
 {
@@ -134,7 +136,10 @@ bash scripts/install-wsl.sh check
       "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\language_guard.py\""}]}],
     "PreToolUse": [{"matcher": "^(Bash|(.*__)?ctx_(execute|batch))$", "hooks": [{"type": "command", "timeout": 10,
       "command": "python3 -I /mnt/g/projects/codex-skills/scripts/hooks/publish_gate.py",
-      "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\publish_gate.py\""}]}]
+      "commandWindows": "py -3 -I \"G:\\projects\\codex-skills\\scripts\\hooks\\publish_gate.py\""}]},
+      {"matcher": "^Bash$", "hooks": [{"type": "command", "timeout": 3700, "statusMessage": "다른 세션의 측정이 끝나기를 기다림",
+      "command": "python3 -I /mnt/c/Users/<사용자>/.claude/skills/global/hooks/hold_for_measurement.py",
+      "commandWindows": "py -3 -I \"C:\\Users\\<사용자>\\.claude\\skills\\global\\hooks\\hold_for_measurement.py\""}]}]
   }
 }
 ```
