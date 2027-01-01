@@ -21,10 +21,10 @@ $bridge = Join-Path $dest 'devbench-bridge\devbench-bridge.exe'
 if (!(Test-Path -LiteralPath $bridge)) {
     if (!(Test-Path -LiteralPath $seven)) { throw 'Install 7-Zip first.' }
     $folder = Split-Path -Parent $bridge
-    & $seven e (Join-Path $packages 'devbench-v1.41.0.7z') "-o$folder" '-aos' 'devbench-v1.41.0\SKSE\Plugins\devbench\devbench-bridge.exe' | Out-Null
+    & $seven e (Join-Path $packages 'devbench-v1.46.0.7z') "-o$folder" '-aos' 'devbench-v1.46.0\SKSE\Plugins\devbench\devbench-bridge.exe' | Out-Null
     if ($LASTEXITCODE) { throw 'Bridge extraction failed.' }
 }
-if ((Get-FileHash -LiteralPath $bridge).Hash -ne '728DF43FC340BF86146F6AEFD3C7143F9A6F2D1EA9BBF1A4660163C50E61B5BF') {
+if ((Get-FileHash -LiteralPath $bridge).Hash -ne '2A847AF023B4E7640AAA355246BFA929E0F3F0025A97F4574F4CB17BAAE1A681') {
     throw 'Unexpected DevBench bridge. Check the staging directory.'
 }
 $lock = Join-Path $dest 'mo2-lock.ps1'

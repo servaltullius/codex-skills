@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2027-01-01
+
+- [복원 목록](docs/dependencies.md)의 DevBench와 Windows 브리지를 1.46.0으로 올렸다. [실행 상태 안내](skills/skyrim-devbench/references/runtime.md)에서 `coc`·`cow`와 긴 대기를 피하라는 제한을 고쳐진 버전 기준으로 바꿨다.
+
 ## 2026-12-29
 
 - [공용 잠금 스크립트](templates/mo2-lock.ps1)는 대기열이 설치된 PC에서 소유자 이름과 상관없이 게임 차례를 확인한다. 차례가 없거나 끝났으면 9로 거절한다. 전에는 이름이 `Codex`로 시작할 때만 확인해서, 줄 밖에서 잠금을 기다리던 위젯 설치 도구가 12월 29일에 다른 세션의 차례를 두 번 막았다. `pcq.py run --game` 안에서 부르면 전처럼 번호를 스스로 찾는다. [잠금 시험](tests/test_restore.py)과 [skyrim-devbench](skills/skyrim-devbench/references/session.md)의 안내도 맞췄다.

@@ -41,6 +41,8 @@ printf '%s\n' '{"action":"status"}' | "$ps" -NoProfile -File "$run" Input \
 
 ## 실게임 확인 예시
 
+2027-01-01에 Skyrim 1.6.1170과 공식 DevBench 1.46.0에서 SPS Controls v1.1.0의 등록과 `controlsReady=true`를 확인했다. Tab으로 메뉴를 여닫은 뒤 `held=[]`였다. 기본 `input`은 1.46.0에서도 준비되지 않았다. 마우스 클릭, 시점 회전, 휠은 이 버전에서 다시 시험하지 않았다.
+
 2026-12-12에 Skyrim 1.6.1170, SKSE 2.2.8, 공식 DevBench 1.41.0에서 SPS Controls v1.1.0 프리릴리스의 입력을 확인했다. Windows MCP와 WSL에서 같은 게임의 `ready=true`를 읽었다. Tab으로 메뉴를 열고 마우스로 가방을 클릭해 인벤토리에 진입했다. 3인칭에서 시점 회전과 휠 줌을 확인했고, 휠을 아래로 세 칸, 위로 세 칸 보낸 뒤 줌 값은 0.2534 → 0.4784 → 0.2534로 돌아왔다. 종료 전 `held=[]`였다. 다른 런타임의 [오프라인 검사 결과](https://github.com/servaltullius/SPS-DevBench-Controls/blob/v1.1.0/docs/validation.md)는 실게임 확인과 구분한다.
 
 2026-12-12에 Skyrim 1.6.1170에서 DevBench 1.40.0 수정본과 공식 1.41.0 DLL에 동일한 시험 세이브와 SPS Controls v1.0.0을 사용했다. 기본 입력은 1.41.0에서 준비되지 않았지만 확장 입력은 양쪽에서 작동했다. 카메라 감도와 메뉴 구성은 프로필별로 다를 수 있다.

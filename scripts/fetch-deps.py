@@ -13,8 +13,8 @@ PACKAGES = {
     "Avick3110/houseCARL/releases/download/v2.2.3/houseCARL-2.2.3.zip": HOUSE_SHA256,
     "LaurieWired/GhidraMCP/releases/download/2.0/GhidraMCP-release-2-0.zip":
         "ebf904fd6782e429e95a60a24fe0724b20c0acb2dedb304135a5281f6b5f2e72",
-    "alandtse/devbench/releases/download/v1.41.0/devbench-v1.41.0.7z":
-        "a8f762f61a4a7fb9874dd1ad587ceff09ec1f4b28525d47a6053736dbad89d2e",
+    "alandtse/devbench/releases/download/v1.46.0/devbench-v1.46.0.7z":
+        "49cbbac596ba1fda8649397b1049d399a357c99137431c54c5b96c41dc71771e",
     "servaltullius/SPS-DevBench-Controls/releases/download/v1.1.0/SPSControls-1.1.0-candidate.zip":
         "57957f1c42ec0539fe6d3646cd09c0df270a6e08f1a5db4e05c4fae4ffa7312d",
 }
