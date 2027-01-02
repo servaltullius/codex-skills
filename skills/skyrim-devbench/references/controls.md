@@ -41,7 +41,7 @@ printf '%s\n' '{"action":"status"}' | "$ps" -NoProfile -File "$run" Input \
 
 ## 실게임 확인 예시
 
-2027-01-01에 Skyrim 1.6.1170과 공식 DevBench 1.46.0에서 SPS Controls v1.1.0의 등록과 `controlsReady=true`를 확인했다. Tab으로 메뉴를 여닫은 뒤 `held=[]`였다. 기본 `input`은 1.46.0에서도 준비되지 않았다. 마우스 클릭, 시점 회전, 휠은 이 버전에서 다시 시험하지 않았다.
+2027-01-01에 Skyrim 1.6.1170과 공식 DevBench 1.46.0에서 SPS Controls v1.1.0의 등록과 `controlsReady=true`를 확인했다. Tab으로 메뉴를 열고 `client=[3840,2160]`의 (880, 1795)를 클릭해 인벤토리에 진입했다. 3인칭에서 `look`의 `dx=180`은 시점을 85.5°, `dy=-95`는 4.2° 돌렸고, 반대 입력 뒤 시작 각도와 0.3° 이내로 맞았다. 휠을 아래로 세 칸, 위로 세 칸 보내니 줌 값은 -0.2 → 0.025 → -0.2, 인벤토리 목록의 `scrollPosition`은 0 → 6 → 0이었다. 끝난 뒤 `held=[]`였다. 드래그는 이 버전에서 시험하지 않았다. 기본 `input`은 1.46.0에서도 준비되지 않았다.
 
 2026-12-12에 Skyrim 1.6.1170, SKSE 2.2.8, 공식 DevBench 1.41.0에서 SPS Controls v1.1.0 프리릴리스의 입력을 확인했다. Windows MCP와 WSL에서 같은 게임의 `ready=true`를 읽었다. Tab으로 메뉴를 열고 마우스로 가방을 클릭해 인벤토리에 진입했다. 3인칭에서 시점 회전과 휠 줌을 확인했고, 휠을 아래로 세 칸, 위로 세 칸 보낸 뒤 줌 값은 0.2534 → 0.4784 → 0.2534로 돌아왔다. 종료 전 `held=[]`였다. 다른 런타임의 [오프라인 검사 결과](https://github.com/servaltullius/SPS-DevBench-Controls/blob/v1.1.0/docs/validation.md)는 실게임 확인과 구분한다.
 
@@ -49,5 +49,5 @@ printf '%s\n' '{"action":"status"}' | "$ps" -NoProfile -File "$run" Input \
 
 - HUD 상태에서 `look`의 `dx=180`과 `dy=-95`를 따로 적용해 `camera get`으로 각 축의 변화를 확인한다. 반대 입력으로 복원되는지도 본다.
 - 3인칭에서 `wheel`의 `steps=-3`과 `steps=3`을 차례로 적용한 뒤 `thirdPersonState.currentZoomOffset`을 비교한다.
-- 인벤토리의 아이템 목록 위에 커서를 고정한 뒤 휠 입력 전후의 `_root.Menu_mc.inventoryLists.itemList.scrollPosition`과 `_root.Menu_mc.inventoryLists.itemList._selectedIndex`를 `gfx`로 읽는다.
+- `maxScrollPosition`이 0이면 소지품이 적어 목록이 굴러가지 않으므로 저장하지 않는 시험 게임에서 아이템을 먼저 넣는다. 인벤토리의 아이템 목록 위에 커서를 고정한 뒤 휠 입력 전후의 `_root.Menu_mc.inventoryLists.itemList.scrollPosition`과 `_root.Menu_mc.inventoryLists.itemList._selectedIndex`를 `gfx`로 읽는다.
 - [v1.0.0 검증 기록](https://github.com/servaltullius/SPS-DevBench-Controls/blob/v1.0.0/docs/validation.md)과 [검증본 설치 ZIP](https://github.com/servaltullius/SPS-DevBench-Controls/releases/tag/v1.0.0)을 참고한다.
