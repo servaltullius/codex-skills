@@ -19,7 +19,7 @@ bash scripts/install-wsl.sh apply --guidance-only
 bash scripts/install-wsl.sh check --guidance-only
 ```
 
-WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 덮어쓰지 않고 중단한다. 기존 파일을 확인해 따로 보관한 뒤 다시 실행한다. 끊어진 링크만 복구할 때는 `apply`에 `--repair-links`를 추가한다. 지침에서 호출하는 [opus-final-review](../skills/opus-final-review/SKILL.md) 스킬과 Claude CLI는 별도로 준비해야 한다.
+WSL의 `~/.codex/AGENTS.md`에 별도 파일이나 다른 연결이 있으면 덮어쓰지 않고 중단한다. 기존 파일을 확인해 따로 보관한 뒤 다시 실행한다. 끊어진 링크만 복구할 때는 `apply`에 `--repair-links`를 추가한다.
 
 ## 개인 역할만 복원
 
@@ -162,7 +162,7 @@ houseCARL은 Windows x64 .NET 10 런타임을 사용한다. 새 설치의 기본
 
 ## 2. Windows 프로필과 스킬 복원
 
-전체 복원은 양쪽에 [opus-final-review](../skills/opus-final-review/SKILL.md)를 연결하고 Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 전역 지침의 최종 검수는 `codex-team`과 독립적으로 실행된다.
+전체 복원은 양쪽에 [opus-final-review](../skills/opus-final-review/SKILL.md)를 연결하고 Windows 프로필에 [codex-team](../templates/windows-team/skills/codex-team/SKILL.md)과 [에이전트 정의](../templates/windows-team/agents)를 복사한다. 기존 파일은 보존하므로 `KEEP`이 표시되면 템플릿과 대조한다. 전역 지침은 서브에이전트와 외부 검수를 사용자가 명시적으로 요청한 경우로 한정한다. Opus 검수를 실행할 때는 Claude CLI가 필요하다.
 
 이 절은 기존 팀 구성을 위한 선택 사항이다. 이전 Full Access와 외부 자문 사전 승인을 모두 복원하려면 아래 첫 줄의 `$options` 배열에 `'--match-access', '--auto-consult'`를 추가하고 check에도 같은 옵션을 적용한다. 두 옵션은 독립적이다. 복원 과정에서 외부 AI를 호출하지 않는다.
 
